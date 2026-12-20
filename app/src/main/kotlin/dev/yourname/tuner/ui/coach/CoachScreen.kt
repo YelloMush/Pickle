@@ -45,8 +45,12 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import dev.yourname.tuner.R
 import dev.yourname.tuner.coach.Exercise
+import dev.yourname.tuner.coach.LearningPath
+import dev.yourname.tuner.coach.Lesson
+import dev.yourname.tuner.coach.PathProgress
+import dev.yourname.tuner.coach.RoutineAction
+import dev.yourname.tuner.coach.RoutineItem
 import dev.yourname.tuner.coach.ExerciseSpec
-import dev.yourname.tuner.coach.Reason
 import dev.yourname.tuner.coach.Recommendation
 import dev.yourname.tuner.coach.SkillCategory
 import dev.yourname.tuner.coach.SkillProfile
@@ -59,14 +63,17 @@ import dev.yourname.tuner.ui.components.HowToRead
 import dev.yourname.tuner.ui.components.Pill
 import dev.yourname.tuner.ui.components.SectionTitle
 import dev.yourname.tuner.ui.components.pct
+import dev.yourname.tuner.ui.path.StageCard
 import dev.yourname.tuner.ui.theme.GlassCard
 import dev.yourname.tuner.ui.theme.LocalTunerColors
-import dev.yourname.tuner.ui.theme.TunerColors
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CoachRoute(
-    onStart: (Recommendation) -> Unit,
+    onRoutine: (RoutineAction) -> Unit,
+    onOpenLesson: (Lesson) -> Unit,
+    onOpenPath: () -> Unit,
+    onLevelCheck: () -> Unit,
     onAllExercises: () -> Unit,
     viewModel: CoachViewModel = viewModel(factory = CoachViewModel.Factory),
 ) {
@@ -87,7 +94,8 @@ fun CoachRoute(
         },
     ) { padding ->
         val profile = ui.profile
-        if (ui.loading || profile == null) {
+        val path = ui.path
+        if (ui.loading || profile == null || path == null) {
             Box(Modifier.padding(padding).fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
             return@Scaffold
         }
@@ -96,27 +104,19 @@ fun CoachRoute(
             contentPadding = PaddingValues(bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            item { ProfileHero(profile, Modifier.padding(horizontal = 16.dp)) }
-            if (profile.totalSessions == 0) {
-                item {
-                    HowToRead(
-                        "How the coach works",
-                        listOf(
-                            "Each day it picks a few short exercises for you.",
-                            "It listens while you play scales and finger exercises and scores you.",
-                            "Do well and the speed goes up and new exercises unlock; struggle and it slows down.",
-                            "Exercises come back a few days later so you don't forget them.",
-                        ),
-                        Modifier.padding(horizontal = 16.dp),
-                        initiallyOpen = true,
-                    )
-                }
+            if (!ui.hasLevelCheck && path.lessonsDone < 3) {
+                item { LevelCheckCard(onLevelCheck, Modifier.padding(horizontal = 16.dp)) }
             }
             item {
+                if (path.complete) ProfileHero(profile, Modifier.padding(horizontal = 16.dp))
+                else PathHero(path, profile.streakDays, Modifier.padding(horizontal = 16.dp))
+            }
+            item {
+                val minutes = ui.routine.sumOf { it.minutes }
                 Column(Modifier.padding(horizontal = 20.dp).semantics { heading() }) {
-                    Text("Today's practice", style = MaterialTheme.typography.titleLarge)
+                    Text("Today · about $minutes min", style = MaterialTheme.typography.titleLarge)
                     Text(
-                        "About 15 minutes. Go top to bottom, or skip anything you don't feel like today.",
+                        "Go top to bottom, like a lesson with a teacher. Each step says why it's there.",
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -132,19 +132,39 @@ fun CoachRoute(
                     )
                 }
             }
-            val mastery = ui.exercises.associate { it.exercise.id to it.mastery }
-            itemsIndexed(ui.plan, key = { _, rec -> rec.exercise.id }) { i, rec ->
-                PlanCard(
-                    rec,
-                    mastery = mastery[rec.exercise.id],
-                    first = i == 0,
-                    onStart = { onStart(rec) },
-                    onSkip = { viewModel.skip(rec) },
+            itemsIndexed(ui.routine, key = { _, item -> "routine_" + item.key }) { i, item ->
+                RoutineCard(
+                    item,
+                    step = i + 1,
+                    onStart = { onRoutine(item.action) },
+                    onSkip = item.recommendation?.let { rec -> { viewModel.skip(rec) } },
                     modifier = Modifier.padding(horizontal = 16.dp),
                 )
             }
-            item { SectionTitle("Your skills") }
-            item { SkillBars(profile, Modifier.padding(horizontal = 16.dp)) }
+            val stage = path.stage
+            if (stage != null) {
+                item { SectionTitle("Your path") }
+                item { StageCard(stage, path, onOpenLesson, Modifier.padding(horizontal = 16.dp)) }
+                item {
+                    TextButton(onClick = onOpenPath, modifier = Modifier.padding(horizontal = 8.dp)) {
+                        Text("See the whole path (${path.lessonsDone} of ${path.lessonsTotal} lessons done)")
+                    }
+                }
+            }
+            if (ui.tips.isNotEmpty()) {
+                item { SectionTitle("Tips for you") }
+                item {
+                    GlassCard(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
+                        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            ui.tips.forEach { Text("• $it", style = MaterialTheme.typography.bodyMedium) }
+                        }
+                    }
+                }
+            }
+            if (path.complete || (stage?.number ?: 0) >= 5) {
+                item { SectionTitle("Your skills") }
+                item { SkillBars(profile, Modifier.padding(horizontal = 16.dp)) }
+            }
             ui.song?.let { song ->
                 item { SectionTitle("Song to learn") }
                 item { SongCard(song, Modifier.padding(horizontal = 16.dp)) }
@@ -152,6 +172,98 @@ fun CoachRoute(
             item {
                 TextButton(onClick = onAllExercises, modifier = Modifier.padding(horizontal = 8.dp)) {
                     Text("See all ${ui.exercises.size} exercises")
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun LevelCheckCard(onClick: () -> Unit, modifier: Modifier = Modifier) {
+    GlassCard(modifier.fillMaxWidth()) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text("Find your starting point", style = MaterialTheme.typography.titleMedium)
+            Text(
+                "Seven quick questions so the app skips what you already know.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Button(onClick = onClick) { Text("Take the level check") }
+        }
+    }
+}
+
+@Composable
+private fun PathHero(path: PathProgress, streakDays: Int, modifier: Modifier = Modifier) {
+    val colors = LocalTunerColors.current
+    val stage = path.stage ?: return
+    val done = path.stageDone(stage)
+    Box(
+        modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp)).background(Brush.linearGradient(colors.heroGradient)).padding(20.dp),
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    "Stage ${stage.number} of ${LearningPath.STAGES.last().number}",
+                    style = MaterialTheme.typography.titleSmall,
+                    color = Color.White.copy(alpha = 0.85f),
+                )
+                Spacer(Modifier.weight(1f))
+                Icon(painterResource(R.drawable.ic_flame), contentDescription = null, tint = Color(0xFFFFC145))
+                Spacer(Modifier.width(4.dp))
+                Text(
+                    if (streakDays == 1) "1 day in a row" else "$streakDays days in a row",
+                    style = MaterialTheme.typography.titleMedium,
+                    color = Color.White,
+                )
+            }
+            Text(stage.title, style = MaterialTheme.typography.headlineSmall, color = Color.White)
+            Box(Modifier.fillMaxWidth().height(10.dp).clip(RoundedCornerShape(50)).background(Color.White.copy(alpha = 0.25f))) {
+                Box(
+                    Modifier.fillMaxWidth(done.toFloat() / stage.lessons.size).height(10.dp)
+                        .clip(RoundedCornerShape(50)).background(Color.White),
+                )
+            }
+            Text("$done of ${stage.lessons.size} lessons in this stage", style = MaterialTheme.typography.bodyMedium, color = Color.White.copy(alpha = 0.9f))
+        }
+    }
+}
+
+@Composable
+private fun RoutineCard(item: RoutineItem, step: Int, onStart: () -> Unit, onSkip: (() -> Unit)?, modifier: Modifier = Modifier) {
+    val colors = LocalTunerColors.current
+    val accent = when (item.label) {
+        "Warm up" -> colors.fifth
+        "New today" -> colors.root
+        "Chord switching", "Chords" -> colors.inTune
+        "Strumming", "Play along" -> colors.seventh
+        "Review", "Refresh" -> colors.third
+        "Keep going" -> colors.seventh
+        "New for you" -> colors.root
+        else -> MaterialTheme.colorScheme.primary
+    }
+    GlassCard(modifier.fillMaxWidth()) {
+        Row(Modifier.padding(16.dp), verticalAlignment = Alignment.Top) {
+            Box(
+                Modifier.size(32.dp).clip(RoundedCornerShape(50)).background(accent.copy(alpha = 0.2f)),
+                contentAlignment = Alignment.Center,
+            ) { Text("$step", style = MaterialTheme.typography.titleMedium, color = accent) }
+            Spacer(Modifier.width(12.dp))
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Pill(item.label, accent)
+                    Spacer(Modifier.weight(1f))
+                    Text("${item.minutes} min", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                Text(item.title, style = MaterialTheme.typography.titleMedium)
+                Text(item.why, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Button(onClick = onStart) {
+                        Icon(painterResource(R.drawable.ic_play), contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(6.dp))
+                        Text(if (item.action == RoutineAction.Tune) "Tune" else "Start")
+                    }
+                    if (onSkip != null) OutlinedButton(onClick = onSkip) { Text("Skip today") }
                 }
             }
         }
@@ -222,72 +334,15 @@ private fun SkillBars(profile: SkillProfile, modifier: Modifier = Modifier) {
     }
 }
 
-fun reasonLabel(reason: Reason) = when (reason) {
-    Reason.WarmUp -> "Warm up"
-    Reason.Improve -> "Keep going"
-    Reason.Review -> "Refresh"
-    Reason.New -> "New for you"
-    Reason.Chords -> "Chords"
-}
-
-fun TunerColors.forReason(reason: Reason): Color = when (reason) {
-    Reason.WarmUp -> fifth
-    Reason.Improve -> seventh
-    Reason.Review -> third
-    Reason.New -> root
-    Reason.Chords -> inTune
-}
-
 /** "Key of A · 60 beats/min (slow)" style subtitle for an exercise. */
 fun exerciseSubtitle(exercise: Exercise, tempo: Int, root: NoteName?): String = when (val spec = exercise.spec) {
     is ExerciseSpec.Pattern -> "Key of ${root ?: spec.defaultRoot} · ${ExerciseText.speed(tempo)}"
     is ExerciseSpec.Spider -> ExerciseText.speed(tempo)
     is ExerciseSpec.ChordChanges -> "Goal: ${spec.targetPerMinute} clean switches in a minute"
     is ExerciseSpec.ProgressionPlay -> ExerciseText.speed(tempo)
-}
-
-@Composable
-private fun PlanCard(
-    rec: Recommendation,
-    mastery: Double?,
-    first: Boolean,
-    onStart: () -> Unit,
-    onSkip: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val colors = LocalTunerColors.current
-    GlassCard(modifier.fillMaxWidth()) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Pill(reasonLabel(rec.reason), colors.forReason(rec.reason))
-                if (first) {
-                    Spacer(Modifier.width(6.dp))
-                    Pill("Start here", MaterialTheme.colorScheme.primary)
-                }
-                Spacer(Modifier.weight(1f))
-                Text(ExerciseText.level(rec.exercise.difficulty), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-            Text(rec.exercise.title, style = MaterialTheme.typography.titleLarge)
-            Text(ExerciseText.whatToDo(rec.exercise, rec.root), style = MaterialTheme.typography.bodyMedium)
-            Text(exerciseSubtitle(rec.exercise, rec.tempo, rec.root), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                GradientBar((mastery ?: 0.0).toFloat(), Modifier.weight(1f), height = 6)
-                Spacer(Modifier.width(8.dp))
-                Text(
-                    if (rec.reason == Reason.Review) rec.detail else ExerciseText.progress(mastery),
-                    style = MaterialTheme.typography.labelMedium,
-                )
-            }
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Button(onClick = onStart) {
-                    Icon(painterResource(R.drawable.ic_play), contentDescription = null, modifier = Modifier.size(18.dp))
-                    Spacer(Modifier.width(6.dp))
-                    Text("Start")
-                }
-                OutlinedButton(onClick = onSkip) { Text("Skip today") }
-            }
-        }
-    }
+    is ExerciseSpec.ChordCheck -> "The app listens to each string"
+    is ExerciseSpec.Strum -> "${ExerciseText.strumArrows(spec.pattern)} · ${ExerciseText.speed(tempo)}"
+    is ExerciseSpec.ChordLoop -> ExerciseText.speed(tempo)
 }
 
 @Composable

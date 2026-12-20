@@ -23,6 +23,7 @@ import dev.yourname.tuner.data.SettingsRepository
 import dev.yourname.tuner.data.TuningRepository
 import dev.yourname.tuner.data.selectedTuning
 import dev.yourname.tuner.domain.TunerEngine
+import dev.yourname.tuner.theory.Chord
 import dev.yourname.tuner.theory.FretNote
 import dev.yourname.tuner.theory.NoteName
 import dev.yourname.tuner.theory.ScaleType
@@ -51,7 +52,10 @@ data class PracticePlan(
     val type: ScaleType?,
     val root: NoteName?,
     val notesPerBeat: Int,
-)
+) {
+    /** Chord checks are untimed: no speed control. */
+    val timed: Boolean get() = exercise?.spec !is ExerciseSpec.ChordCheck
+}
 
 data class PracticeUi(
     val phase: Phase = Phase.Loading,
@@ -107,6 +111,7 @@ class PracticeViewModel(
         val root = when {
             args.rootPc in 0..11 -> NoteName.KEYS[args.rootPc]
             spec is ExerciseSpec.Pattern -> NoteName.parse(spec.defaultRoot)
+            spec is ExerciseSpec.ChordCheck -> Chord.parse(spec.chord).root
             else -> null
         }
         val type = (spec as? ExerciseSpec.Pattern)?.let { ScaleTypes.byId(it.scaleTypeId) }
@@ -115,6 +120,7 @@ class PracticeViewModel(
         val subtitle = when (spec) {
             is ExerciseSpec.Pattern -> "Key of $root · ${sequence.size} notes"
             is ExerciseSpec.Spider -> "${sequence.size} notes"
+            is ExerciseSpec.ChordCheck -> "${sequence.size} strings, one at a time · no rush, timing doesn't matter"
             else -> ""
         }
         val tip = exercise?.tip?.takeIf { it.isNotBlank() } ?: "One finger per fret. Let each note ring until the next."

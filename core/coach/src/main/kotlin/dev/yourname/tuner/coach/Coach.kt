@@ -37,6 +37,12 @@ data class CoachState(
     val skips: Map<String, Int> = emptyMap(),
     /** Local epoch days with at least one session (most recent 120). */
     val practiceDays: List<Long> = emptyList(),
+    /** Answers from the level check; null until it's done or skipped. */
+    val learner: LearnerProfile? = null,
+    /** True once the first-launch level check was answered or skipped. */
+    val onboarded: Boolean = false,
+    /** Read-type path lessons marked done → when (epoch ms). Exercise lessons are judged from [skills]. */
+    val lessonsDone: Map<String, Long> = emptyMap(),
 )
 
 /** Wall-clock time plus the local calendar day, injected so the coach stays testable. */

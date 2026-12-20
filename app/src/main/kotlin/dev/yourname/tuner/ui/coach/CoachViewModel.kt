@@ -8,6 +8,11 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import dev.yourname.tuner.TunerApp
 import dev.yourname.tuner.coach.CoachState
+import dev.yourname.tuner.coach.DailyRoutine
+import dev.yourname.tuner.coach.LearningPath
+import dev.yourname.tuner.coach.PathProgress
+import dev.yourname.tuner.coach.Placement
+import dev.yourname.tuner.coach.RoutineItem
 import dev.yourname.tuner.coach.Exercise
 import dev.yourname.tuner.coach.ExerciseCatalog
 import dev.yourname.tuner.coach.Recommendation
@@ -18,6 +23,7 @@ import dev.yourname.tuner.data.CoachRepository
 import dev.yourname.tuner.dsp.Tuning
 import dev.yourname.tuner.dsp.Tunings
 import dev.yourname.tuner.data.selectedTuning
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -35,9 +41,19 @@ data class CoachUi(
     val song: Song? = null,
     val tuning: Tuning = Tunings.STANDARD,
     val exercises: List<ExerciseRow> = emptyList(),
+    /** Today's session, sized to the learner's daily time. */
+    val routine: List<RoutineItem> = emptyList(),
+    val path: PathProgress? = null,
+    /** False until the level check was answered (it may have been skipped). */
+    val hasLevelCheck: Boolean = true,
+    val tips: List<String> = emptyList(),
 )
 
-class CoachViewModel(private val repository: CoachRepository, tuning: Flow<Tuning>) : ViewModel() {
+class CoachViewModel(
+    private val repository: CoachRepository,
+    tuning: Flow<Tuning>,
+    private val writeScope: CoroutineScope,
+) : ViewModel() {
 
     val ui: StateFlow<CoachUi> = combine(repository.state, tuning) { state, t -> build(state, t) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), CoachUi())
@@ -53,6 +69,10 @@ class CoachViewModel(private val repository: CoachRepository, tuning: Flow<Tunin
             plan = coach.plan(state, time, standardTuning = standard),
             song = SongCatalog.suggest(state, tuning.id, profile.level, time.epochDay),
             tuning = tuning,
+            routine = DailyRoutine.build(state, time, coach, standardTuning = standard),
+            path = LearningPath.progress(state),
+            hasLevelCheck = state.learner != null,
+            tips = state.learner?.let(Placement::tips).orEmpty(),
             exercises = ExerciseCatalog.ALL.map { e ->
                 val record = state.skills[e.id]
                 ExerciseRow(
@@ -69,14 +89,14 @@ class CoachViewModel(private val repository: CoachRepository, tuning: Flow<Tunin
     }
 
     fun skip(recommendation: Recommendation) {
-        viewModelScope.launch { repository.skip(recommendation.exercise) }
+        writeScope.launch { repository.skip(recommendation.exercise) }
     }
 
     companion object {
         val Factory: ViewModelProvider.Factory = viewModelFactory {
             initializer {
                 val c = (this[APPLICATION_KEY] as TunerApp).container
-                CoachViewModel(c.coachRepository, selectedTuning(c.settingsRepository.settings, c.tuningRepository.tunings))
+                CoachViewModel(c.coachRepository, selectedTuning(c.settingsRepository.settings, c.tuningRepository.tunings), c.appScope)
             }
         }
     }

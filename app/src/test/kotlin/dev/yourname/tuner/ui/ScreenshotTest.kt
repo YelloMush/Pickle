@@ -29,9 +29,12 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.ComposeTestRule
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
@@ -93,23 +96,63 @@ class ScreenshotTest {
         scenario?.close()
     }
 
+    private fun choose(text: String, next: Boolean = true) {
+        compose.onNodeWithText(text).performScrollTo().performClick()
+        if (next) compose.onNodeWithText("Next").performClick()
+    }
+
+    /** Taps a lesson row in the stage card (the routine above may show the same title). */
+    private fun openFromPath(text: String) {
+        compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("See the whole path", substring = true))
+        compose.onAllNodes(hasText(text)).onLast().performClick()
+    }
+
     @Test
     fun screens() {
         scenario = ActivityScenario.launch(MainActivity::class.java)
-        compose.waitForIdle()
-        compose.onNodeWithText("Practice").performClick()
-        compose.waitUntil(5_000) { compose.exists("Today's practice") }
-        shoot("2-coach")
-        compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Song to learn"))
-        shoot("3-coach-plan")
+        compose.waitUntil(5_000) { compose.exists("Have you played guitar before?") }
+        shoot("0a-levelcheck")
+        choose("Some: 3 to 12 months")
+        choose("Em", next = false)
+        choose("Am", next = false)
+        shoot("0b-levelcheck-chords")
+        compose.onNodeWithText("Next").performClick()
+        choose("Slowly, with pauses")
+        choose("Yes, I know where my fingers go")
+        choose("Acoustic (steel strings)")
+        choose("Strum songs (maybe sing along)")
+        choose("15 minutes")
+        compose.waitUntil(5_000) { compose.exists("You'll start at stage 1") }
+        shoot("0c-levelcheck-result")
+        compose.onNodeWithText("Let's go").performClick()
 
-        compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Start"))
-        compose.onAllNodes(hasText("Start")).onFirst().performClick()
-        compose.waitUntil(5_000) {
-            listOf("Start listening", "Start 60-second timer", "Start play-along").any { compose.exists(it) }
-        }
-        shoot("4-practice")
-        scenario?.onActivity { it.onBackPressedDispatcher.onBackPressed() }
+        compose.waitUntil(5_000) { compose.exists("Today · about", substring = true) }
+        shoot("2-practice-today")
+        compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Your path"))
+        compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("See the whole path", substring = true))
+        shoot("3-practice-path")
+
+        openFromPath("Learn the Em chord")
+        compose.waitUntil(5_000) { compose.exists("Where your fingers go") }
+        shoot("8-lesson-chord")
+        compose.onNodeWithText("Check it with the mic again").performScrollTo().performClick()
+        compose.waitUntil(5_000) { compose.exists("Start listening") }
+        shoot("9-chord-check")
+        compose.onNodeWithContentDescription("Back").performClick()
+        compose.waitUntil(5_000) { compose.exists("Where your fingers go") }
+        compose.onNodeWithContentDescription("Back").performClick()
+
+        compose.waitUntil(5_000) { compose.exists("Your path") }
+        openFromPath("Down strums on Em")
+        compose.waitUntil(5_000) { compose.exists("Start strumming") }
+        shoot("10-strum")
+        compose.onNodeWithContentDescription("Back").performClick()
+
+        compose.waitUntil(5_000) { compose.exists("See the whole path", substring = true) }
+        compose.onNodeWithText("See the whole path", substring = true).performClick()
+        compose.waitUntil(5_000) { compose.exists("Six stages", substring = true) }
+        shoot("11-whole-path")
+        compose.onNodeWithContentDescription("Back").performClick()
 
         compose.waitUntil(5_000) { compose.exists("Learn") }
         compose.onNodeWithText("Learn").performClick()
@@ -118,12 +161,6 @@ class ScreenshotTest {
         compose.onNodeWithText("Scales").performClick()
         compose.waitUntil(5_000) { compose.exists("A Minor pentatonic") }
         shoot("5-learn-scales")
-        compose.onNode(hasScrollToNodeAction() and SemanticsMatcher.keyIsDefined(SemanticsProperties.VerticalScrollAxisRange))
-            .performScrollToNode(hasText("Practise this shape (the app listens)"))
-        shoot("5b-learn-scales-neck")
-        compose.onNodeWithText("Practise this shape (the app listens)").performClick()
-        compose.waitUntil(5_000) { compose.exists("Start listening") }
-        shoot("7-practice-scale")
     }
 
     /** The tuner needs live audio, so render its content with a fixed reading. */
@@ -155,7 +192,8 @@ class ScreenshotTest {
         activity.close()
     }
 
-    private fun ComposeTestRule.exists(text: String) = onAllNodes(hasText(text)).fetchSemanticsNodes().isNotEmpty()
+    private fun ComposeTestRule.exists(text: String, substring: Boolean = false) =
+        onAllNodes(hasText(text, substring = substring)).fetchSemanticsNodes().isNotEmpty()
 
     private fun shoot(name: String) {
         compose.waitForIdle()

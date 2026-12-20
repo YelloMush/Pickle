@@ -92,7 +92,23 @@ object ExerciseText {
             val chords = Progressions.byId(spec.progressionId).realize(NoteName.parse(spec.key))
             "Strum along with the click: ${chords.joinToString(" → ") { it.name }}, changing chord every 4 clicks."
         }
+        is ExerciseSpec.ChordCheck ->
+            "Hold the ${spec.chord} chord. Pluck each string on its own, from the thickest down. The app checks every note rings."
+        is ExerciseSpec.Strum ->
+            "Strum along with the click: ${strumArrows(spec.pattern)} (↓ down, ↑ up, · miss the strings). " +
+                (spec.chord?.let { "Hold $it the whole time." } ?: "No fingers needed: strum the open strings.")
+        is ExerciseSpec.ChordLoop ->
+            "Strum along with the click: ${spec.chords.joinToString(" → ")}, changing chord every ${spec.beatsPerChord} clicks."
     }
+
+    /** "D-DU-UDU" → "↓ · ↓ ↑ · ↑ ↓ ↑". */
+    fun strumArrows(pattern: String) = pattern.map {
+        when (it) {
+            'D' -> "↓"
+            'U' -> "↑"
+            else -> "·"
+        }
+    }.joinToString(" ")
 }
 
 private val GLOSSARY = listOf(

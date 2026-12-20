@@ -47,6 +47,31 @@ level       L = 1 + Σ m·difficulty / 6  (≤ 10)
 Listened exercises: mic → `PitchResult` → `NoteEventDetector` → `PracticeTracker` → `PracticeResult`
 → `Coach.record`. State persists as JSON (`coach.json`, DataStore).
 
+## Beginner path (`LearningPath`, `Placement`, `DailyRoutine`)
+
+Structure follows the common order of beginner guitar courses: basics → two easy chords →
+one-minute changes → strumming → more open chords → songs → single notes. Lesson text is original.
+
+| Stage | Content |
+|---|---|
+| 0 | Guitar parts, posture, tuning, chord charts, first down strums |
+| 1 | Em, Am · Em↔Am changes · play-along |
+| 2 | D, A, E · changes · down-up strumming · A–D–E |
+| 3 | G, C · changes · D-DU-UDU rhythm · G–C–D |
+| 4 | Dm · changes · four-chord loops · first songs |
+| 5 | Finger drill, minor pentatonic, E7/A7/D7, 12-bar blues → open-ended coach |
+
+```
+stage k open        ⇔ all lessons of stages < k done
+Read/Tune done      ⇔ marked done
+ChordLearn done     ⇔ marked done ∨ best(check_c) ≥ 0.7        (mic check, string by string)
+Practice done       ⇔ best(exercise) ≥ pass                   (changes: pass ∈ {0.6, 0.67} of target)
+placement           known c → m(check_c) = 0.8;  changes a↔b known: InTime → best 1, Slowly → best = pass
+                    never lowers an existing record;  years ∧ 8 chords ∧ in time → path complete
+routine             tune(1′) → new lesson → changes(2′) → strum(3′) → play-along(3′) → review(2′) → riffs(4′) → coach(4′)
+                    first two always; rest added in order while Σ minutes ≤ daily budget
+```
+
 ## Build and test
 
 ```bash

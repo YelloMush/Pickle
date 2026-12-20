@@ -10,7 +10,13 @@ import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.produceState
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
@@ -23,7 +29,15 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
 import dev.yourname.tuner.R
+import dev.yourname.tuner.TunerApp
 import dev.yourname.tuner.coach.Exercise
+import dev.yourname.tuner.coach.Lesson
+import dev.yourname.tuner.coach.LessonKind
+import dev.yourname.tuner.coach.RoutineAction
+import dev.yourname.tuner.ui.onboarding.OnboardingRoute
+import dev.yourname.tuner.ui.path.LessonRoute
+import dev.yourname.tuner.ui.path.PathRoute
+import kotlinx.coroutines.flow.first
 import dev.yourname.tuner.theory.NoteName
 import dev.yourname.tuner.ui.coach.CoachRoute
 import dev.yourname.tuner.ui.coach.ExercisesRoute
@@ -44,6 +58,11 @@ import kotlin.reflect.KClass
 @Serializable data object ExercisesDestination
 @Serializable data object SettingsDestination
 @Serializable data object TuningEditorDestination
+@Serializable data object PathDestination
+@Serializable data class LessonDestination(val lessonId: String)
+
+/** The level check. [redo] = opened from Settings, not on first launch. */
+@Serializable data class OnboardingDestination(val redo: Boolean = false)
 
 /** A listened session: a coach exercise ([exerciseId]) or free practice of a scale position. */
 @Serializable
@@ -83,14 +102,54 @@ fun NavHostController.startExercise(exercise: Exercise, tempo: Int, root: NoteNa
     navigate(route) { launchSingleTop = true }
 }
 
+/** Practice lessons go straight to their exercise; the others open the lesson screen. */
+fun NavHostController.openLesson(lesson: Lesson) {
+    val exercise = lesson.exercise
+    if (lesson.kind == LessonKind.Practice && exercise != null) {
+        startExercise(exercise, tempo = 0, root = null)
+    } else {
+        navigate(LessonDestination(lesson.id)) { launchSingleTop = true }
+    }
+}
+
+fun NavHostController.openTab(route: Any) {
+    // The Tune tab is the root: going back to it is just popping everything above it.
+    if (route == TunerDestination) {
+        popBackStack(graph.findStartDestination().id, inclusive = false)
+        return
+    }
+    navigate(route) {
+        popUpTo(graph.findStartDestination().id) { saveState = true }
+        launchSingleTop = true
+        restoreState = true
+    }
+}
+
+fun NavHostController.run(action: RoutineAction) = when (action) {
+    RoutineAction.Tune -> openTab(TunerDestination)
+    is RoutineAction.OpenLesson -> openLesson(action.lesson)
+    is RoutineAction.Start -> startExercise(action.exercise, action.tempo, action.root)
+}
+
 @Composable
 fun TunerNavHost() {
+    val coach = (LocalContext.current.applicationContext as TunerApp).container.coachRepository
+    // The first read decides whether to show the level check; null while DataStore loads (a few ms).
+    val onboarded by produceState<Boolean?>(null) { value = coach.state.first().onboarded }
     val nav = rememberNavController()
     val entry by nav.currentBackStackEntryAsState()
     val destination = entry?.destination
-    val showBar = destination == null || TABS.any { destination.hasRoute(it.type) }
+    val showBar = destination != null && TABS.any { destination.hasRoute(it.type) }
+
+    // Shown once per process at most; after that the stored flag decides on the next launch.
+    var levelCheckShown by rememberSaveable { mutableStateOf(false) }
+    fun afterLevelCheck() = nav.navigate(CoachDestination) {
+        popUpTo(nav.graph.findStartDestination().id)
+        launchSingleTop = true
+    }
 
     GradientBackground {
+        if (onboarded == null) return@GradientBackground
         Scaffold(
             containerColor = Color.Transparent,
             // Each screen handles its own top inset; this Scaffold only reserves room for the bar.
@@ -101,13 +160,7 @@ fun TunerNavHost() {
                         TABS.forEach { tab ->
                             NavigationBarItem(
                                 selected = destination?.hasRoute(tab.type) == true,
-                                onClick = {
-                                    nav.navigate(tab.route) {
-                                        popUpTo(nav.graph.findStartDestination().id) { saveState = true }
-                                        launchSingleTop = true
-                                        restoreState = true
-                                    }
-                                },
+                                onClick = { nav.openTab(tab.route) },
                                 icon = { Icon(painterResource(tab.icon), contentDescription = null) },
                                 label = { Text(tab.label) },
                             )
@@ -122,12 +175,46 @@ fun TunerNavHost() {
                 modifier = Modifier.padding(padding).consumeWindowInsets(padding),
             ) {
                 composable<TunerDestination> {
+                    // Runs once the graph exists (inside the NavHost), so navigate() is safe here.
+                    if (onboarded == false && !levelCheckShown) {
+                        LaunchedEffect(Unit) {
+                            levelCheckShown = true
+                            nav.navigate(OnboardingDestination()) { launchSingleTop = true }
+                        }
+                    }
                     TunerRoute(onOpenSettings = { nav.navigate(SettingsDestination) { launchSingleTop = true } })
                 }
                 composable<CoachDestination> {
                     CoachRoute(
-                        onStart = { rec -> nav.startExercise(rec.exercise, rec.tempo, rec.root) },
+                        onRoutine = nav::run,
+                        onOpenLesson = nav::openLesson,
+                        onOpenPath = { nav.navigate(PathDestination) { launchSingleTop = true } },
+                        onLevelCheck = { nav.navigate(OnboardingDestination(redo = true)) { launchSingleTop = true } },
                         onAllExercises = { nav.navigate(ExercisesDestination) { launchSingleTop = true } },
+                    )
+                }
+                composable<PathDestination> {
+                    PathRoute(onBack = { nav.navigateUp() }, onOpenLesson = nav::openLesson)
+                }
+                composable<LessonDestination> { backStackEntry ->
+                    val args: LessonDestination = backStackEntry.toRoute()
+                    LessonRoute(
+                        lessonId = args.lessonId,
+                        onBack = { nav.navigateUp() },
+                        onOpenLesson = { next ->
+                            nav.popBackStack()
+                            nav.openLesson(next)
+                        },
+                        onStartExercise = { nav.startExercise(it, tempo = 0, root = null) },
+                        onOpenTuner = { nav.openTab(TunerDestination) },
+                    )
+                }
+                composable<OnboardingDestination> { backStackEntry ->
+                    val args: OnboardingDestination = backStackEntry.toRoute()
+                    OnboardingRoute(
+                        redo = args.redo,
+                        onFinished = ::afterLevelCheck,
+                        onCancel = { nav.navigateUp() },
                     )
                 }
                 composable<ExploreDestination> {
@@ -156,6 +243,7 @@ fun TunerNavHost() {
                     SettingsRoute(
                         onBack = { nav.navigateUp() },
                         onAddTuning = { nav.navigate(TuningEditorDestination) { launchSingleTop = true } },
+                        onLevelCheck = { nav.navigate(OnboardingDestination(redo = true)) { launchSingleTop = true } },
                     )
                 }
                 composable<TuningEditorDestination> {

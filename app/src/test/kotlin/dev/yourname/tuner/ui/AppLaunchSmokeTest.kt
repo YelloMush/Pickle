@@ -11,6 +11,7 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.performScrollToNode
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
@@ -41,9 +42,26 @@ class AppLaunchSmokeTest {
         scenario?.close()
     }
 
+    /** First launch opens the level check; skipping it lands on Practice. [toTuner] then opens the Tune tab. */
+    private fun skipLevelCheck(toTuner: Boolean = true) {
+        compose.waitUntil(timeoutMillis = 5_000) { compose.onAllNodesWithTextExists("Have you played guitar before?") }
+        compose.onNodeWithText("Skip for now").performClick()
+        compose.waitUntil(timeoutMillis = 10_000) { compose.onAllNodesWithTextExists("Before your first chord") }
+        if (toTuner) {
+            compose.onNodeWithText("Tune").performClick()
+        }
+    }
+
+    private fun choose(text: String, next: Boolean = true) {
+        compose.onNodeWithText(text).performScrollTo().performClick()
+        if (next) compose.onNodeWithText("Next").performClick()
+    }
+
     @Test
     fun firstLaunch_withoutPermission_explainsWhyTheMicIsNeeded() {
         scenario = ActivityScenario.launch(MainActivity::class.java)
+        skipLevelCheck()
+        compose.waitUntil(timeoutMillis = 5_000) { compose.onAllNodesWithTextExists("Let the tuner hear your guitar") }
         compose.onNodeWithText("Let the tuner hear your guitar").assertIsDisplayed()
         compose.onNodeWithText("Allow microphone").assertIsDisplayed()
         compose.onNodeWithText("Standard").assertIsDisplayed() // top bar works without permission
@@ -54,6 +72,7 @@ class AppLaunchSmokeTest {
         shadowOf(ApplicationProvider.getApplicationContext<Application>())
             .grantPermissions(Manifest.permission.RECORD_AUDIO)
         scenario = ActivityScenario.launch(MainActivity::class.java)
+        skipLevelCheck()
 
         compose.waitUntil(timeoutMillis = 5_000) {
             compose.onAllNodesWithTextExists("Auto-detect string")
@@ -61,7 +80,8 @@ class AppLaunchSmokeTest {
         compose.onNodeWithText("Auto-detect string").performScrollTo().assertIsDisplayed()
 
         compose.onNodeWithContentDescription("Settings").performClick()
-        compose.onNodeWithText("A4 = 440 Hz").assertIsDisplayed()
+        compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("A4 = 440 Hz"))
+        compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Dark"))
         compose.onNodeWithText("Dark").performClick()
 
         // Pick a tuning in Settings → persisted in DataStore → tuner top bar reflects it.
@@ -73,23 +93,64 @@ class AppLaunchSmokeTest {
     }
 
     @Test
-    fun tabs_practicePlan_startsListening_andLearnShowsChordsAndScales() {
+    fun levelCheck_placesLearner_andLessonsLeadToPractice() {
         shadowOf(ApplicationProvider.getApplicationContext<Application>())
             .grantPermissions(Manifest.permission.RECORD_AUDIO)
         scenario = ActivityScenario.launch(MainActivity::class.java)
 
-        // Coach: a fresh learner is level 1 and gets a plan.
-        compose.onNodeWithText("Practice").performClick()
-        compose.waitUntil(timeoutMillis = 5_000) { compose.onAllNodesWithTextExists("Level 1") }
-        compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Warm up"))
-        compose.onNodeWithText("Warm up").assertIsDisplayed()
+        compose.waitUntil(timeoutMillis = 5_000) { compose.onAllNodesWithTextExists("Have you played guitar before?") }
+        choose("A little: under 3 months")
+        compose.onNodeWithText("Which chords can you already play cleanly?").assertIsDisplayed()
+        compose.onNodeWithText("Next").performClick() // none yet
+        choose("Not yet")
+        choose("Yes, I know where my fingers go")
+        choose("Electric")
+        choose("A bit of everything")
+        choose("10 minutes")
 
-        // Start the first plan item (the warm-up drill) → listened practice with fretboard.
-        compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Start"))
-        compose.onAllNodes(hasText("Start")).onFirst().performClick()
+        // Basics + chart are known, tuning isn't: start at stage 0 with "Tune up".
+        compose.waitUntil(timeoutMillis = 5_000) { compose.onAllNodesWithTextExists("You'll start at stage 0") }
+        compose.onNodeWithText("Tune up").assertIsDisplayed()
+        compose.onNodeWithText("Let's go").performClick()
+
+        // Practice tab: the routine and the current stage, with a tip for electric players.
+        compose.waitUntil(timeoutMillis = 5_000) { compose.onAllNodes(hasText("Today · about", substring = true)).fetchSemanticsNodes().isNotEmpty() }
+        compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("New today"))
+        compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Tips for you"))
+        compose.onAllNodes(hasText("amp", substring = true)).onFirst().assertExists()
+
+        // Open the lesson from the path, complete it, then go straight on to the next one (strumming).
+        compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("See the whole path", substring = true))
+        compose.onAllNodes(hasText("Tune up")).onLast().performClick() // the row in the stage card
+        compose.waitUntil(timeoutMillis = 5_000) { compose.onAllNodesWithTextExists("Open the tuner") }
+        compose.onNodeWithText("Done: all six strings are green").performScrollTo().performClick()
+        compose.waitUntil(timeoutMillis = 5_000) { compose.onAllNodesWithTextExists("Lesson complete ✓") }
+        compose.onNodeWithText("Next lesson").performScrollTo().performClick()
+        compose.waitUntil(timeoutMillis = 5_000) { compose.onAllNodesWithTextExists("Start strumming") }
+        compose.onNodeWithText("Open strings: no fingers needed").assertExists()
+    }
+
+    @Test
+    fun tabs_exerciseStartsListening_andLearnShowsChordsAndScales() {
+        shadowOf(ApplicationProvider.getApplicationContext<Application>())
+            .grantPermissions(Manifest.permission.RECORD_AUDIO)
+        scenario = ActivityScenario.launch(MainActivity::class.java)
+        skipLevelCheck(toTuner = false)
+
+        // Practice: a skipped level check starts at the beginning and offers the check again.
+        compose.waitUntil(timeoutMillis = 5_000) { compose.onAllNodesWithTextExists("Practice") }
+        compose.onNodeWithText("Practice").performClick()
+        compose.waitUntil(timeoutMillis = 5_000) { compose.onAllNodesWithTextExists("Before your first chord") }
+        compose.onNodeWithText("Take the level check").assertExists()
+
+        // A listened exercise from the full list → practice with the fretboard.
+        compose.onNodeWithContentDescription("All exercises").performClick()
+        compose.waitUntil(timeoutMillis = 5_000) { compose.onAllNodesWithTextExists("Finger exercise 1-2-3-4 · fret 5") }
+        compose.onNodeWithText("Finger exercise 1-2-3-4 · fret 5").performClick()
         compose.waitUntil(timeoutMillis = 5_000) { compose.onAllNodesWithTextExists("Start listening") }
         compose.onNodeWithContentDescription("Pattern on the fretboard").assertExists()
         compose.onNodeWithText("Start listening").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithContentDescription("Back").performClick()
         compose.onNodeWithContentDescription("Back").performClick()
 
         // Learn: opens on chords; the scales tab defaults to A minor pentatonic.
