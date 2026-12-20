@@ -17,8 +17,8 @@ android {
         applicationId = "dev.yourname.tuner"
         minSdk = 26
         targetSdk = 37
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = 2
+        versionName = "0.2.0"
     }
 
     buildTypes {
@@ -45,6 +45,8 @@ android {
                 it.useJUnitPlatform() // JUnit 5; JUnit 4 (Robolectric) tests run via the vintage engine
                 // Robolectric fetches its Android runtime jar at test time; use Maven Central.
                 it.systemProperty("robolectric.dependency.repo.url", providers.gradleProperty("robolectricRepo").getOrElse("https://repo1.maven.org/maven2"))
+                // ./gradlew :app:testDebugUnitTest -PscreenshotDir=/abs/path --tests '*ScreenshotTest*' renders preview PNGs.
+                it.systemProperty("screenshotDir", providers.gradleProperty("screenshotDir").getOrElse(""))
             }
         }
     }
@@ -52,6 +54,8 @@ android {
 
 dependencies {
     implementation(project(":core:dsp"))
+    implementation(project(":core:theory"))
+    implementation(project(":core:coach"))
 
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.activity.compose)
@@ -59,6 +63,7 @@ dependencies {
     implementation(libs.androidx.lifecycle.viewmodel.compose)
     implementation(libs.androidx.navigation.compose)
     implementation(libs.androidx.datastore.preferences)
+    implementation(libs.androidx.datastore)
     implementation(libs.kotlinx.coroutines.android)
     implementation(libs.kotlinx.serialization.json)
 

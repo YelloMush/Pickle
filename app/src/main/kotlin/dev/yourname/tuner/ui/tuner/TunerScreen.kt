@@ -2,6 +2,15 @@ package dev.yourname.tuner.ui.tuner
 
 import android.os.Build
 import android.view.HapticFeedbackConstants
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -25,6 +34,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -36,6 +46,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.scale
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -46,17 +58,20 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import dev.yourname.tuner.R
 import dev.yourname.tuner.audio.MicrophoneException
+import dev.yourname.tuner.coach.Song
 import dev.yourname.tuner.dsp.NoteMath
 import dev.yourname.tuner.dsp.TunerSnapshot
+import dev.yourname.tuner.ui.coach.SongCard
 import dev.yourname.tuner.ui.permission.PermissionGate
 import dev.yourname.tuner.ui.theme.LocalTunerColors
-import kotlin.math.abs
+import dev.yourname.tuner.ui.theme.forCents
 
 /** Stateful entry point: wires the ViewModel to the stateless UI below. */
 @Composable
 fun TunerRoute(onOpenSettings: () -> Unit, viewModel: TunerViewModel = viewModel(factory = TunerViewModel.Factory)) {
     val config by viewModel.config.collectAsStateWithLifecycle()
     Scaffold(
+        containerColor = Color.Transparent,
         topBar = {
             TunerTopBar(
                 config = config,
@@ -68,9 +83,14 @@ fun TunerRoute(onOpenSettings: () -> Unit, viewModel: TunerViewModel = viewModel
         PermissionGate(Modifier.padding(padding)) {
             // Collected only inside the gate: the mic never starts without permission.
             val audio by viewModel.audio.collectAsStateWithLifecycle()
+            val tuned by viewModel.tunedStrings.collectAsStateWithLifecycle()
+            val song by viewModel.songSuggestion.collectAsStateWithLifecycle()
             TunerContent(
                 config = config,
                 audio = audio,
+                tuned = tuned,
+                song = song,
+                onSongDismissed = viewModel::onSongDismissed,
                 onStringTapped = viewModel::onStringTapped,
                 onAutoSelected = viewModel::onAutoSelected,
                 onRetry = viewModel::onRetry,
@@ -109,6 +129,7 @@ private fun TunerTopBar(config: TunerConfig, onTuningSelected: (String) -> Unit,
                 Icon(painterResource(R.drawable.ic_settings), contentDescription = stringResource(R.string.settings))
             }
         },
+        colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent),
     )
 }
 
@@ -116,6 +137,9 @@ private fun TunerTopBar(config: TunerConfig, onTuningSelected: (String) -> Unit,
 fun TunerContent(
     config: TunerConfig,
     audio: AudioState,
+    tuned: Set<Int>,
+    song: Song?,
+    onSongDismissed: () -> Unit,
     onStringTapped: (Int) -> Unit,
     onAutoSelected: () -> Unit,
     onRetry: () -> Unit,
@@ -129,29 +153,48 @@ fun TunerContent(
         }
         is AudioState.Running -> {
             InTuneHaptics(audio.snapshot.lockCount)
+            val snapshot = audio.snapshot
             Column(
-                modifier = modifier.fillMaxSize().padding(horizontal = 20.dp, vertical = 16.dp),
+                modifier = modifier.fillMaxSize().padding(horizontal = 20.dp, vertical = 12.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                Spacer(Modifier.weight(1f))
-                NoteReadout(audio.snapshot)
-                Spacer(Modifier.height(32.dp))
-                CentsMeter(
-                    cents = audio.snapshot.reading?.cents,
-                    active = audio.snapshot.isLive,
-                    inTune = audio.snapshot.inTune,
-                    modifier = Modifier.fillMaxWidth().height(56.dp),
+                Spacer(Modifier.weight(0.6f))
+                ArcGauge(
+                    cents = snapshot.reading?.cents,
+                    active = snapshot.isLive,
+                    inTune = snapshot.inTune,
+                    modifier = Modifier.fillMaxWidth(),
                 )
+                Spacer(Modifier.height(8.dp))
+                NoteReadout(snapshot)
                 Spacer(Modifier.weight(1f))
+                AnimatedVisibility(visible = song != null, enter = fadeIn() + expandVertically(), exit = fadeOut() + shrinkVertically()) {
+                    // Keep the last song while animating out.
+                    var shown by remember { mutableStateOf(song) }
+                    if (song != null) shown = song
+                    shown?.let {
+                        Column {
+                            Text(
+                                stringResource(R.string.all_strings_in_tune),
+                                style = MaterialTheme.typography.titleMedium,
+                                color = LocalTunerColors.current.inTune,
+                            )
+                            Spacer(Modifier.height(6.dp))
+                            SongCard(it, onDismiss = onSongDismissed)
+                            Spacer(Modifier.height(12.dp))
+                        }
+                    }
+                }
                 StringChips(
                     tuning = config.tuning,
                     mode = config.mode,
-                    detectedIndex = audio.snapshot.reading?.stringIndex?.takeIf { audio.snapshot.isLive },
+                    detectedIndex = snapshot.reading?.stringIndex?.takeIf { snapshot.isLive },
+                    tuned = tuned,
                     onStringTapped = onStringTapped,
                     onAutoSelected = onAutoSelected,
                 )
-                Spacer(Modifier.height(16.dp))
-                InputLevel(audio.snapshot.levelDb)
+                Spacer(Modifier.height(12.dp))
+                InputLevel(snapshot.levelDb)
             }
         }
     }
@@ -169,17 +212,25 @@ private fun NoteReadout(snapshot: TunerSnapshot) {
         )
         return
     }
-    val statusColor = centsColor(reading.cents, snapshot.inTune)
+    val statusColor by animateColorAsState(colors.forCents(reading.cents, snapshot.inTune), label = "status")
+    // In-tune pulse: the note pops (spring overshoot) each time a string locks.
+    val pop = remember { Animatable(1f) }
+    LaunchedEffect(snapshot.lockCount) {
+        if (snapshot.lockCount > 0) {
+            pop.snapTo(1.18f)
+            pop.animateTo(1f, spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessLow))
+        }
+    }
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         // Dim the last note once the string stops ringing.
-        modifier = Modifier.alpha(if (snapshot.isLive) 1f else 0.45f),
+        modifier = Modifier.alpha(if (snapshot.isLive) 1f else 0.45f).scale(pop.value),
     ) {
         Row(verticalAlignment = Alignment.Bottom) {
             Text(
                 NoteMath.pitchClass(reading.targetMidi),
-                fontSize = 112.sp,
-                fontWeight = FontWeight.Bold,
+                fontSize = 96.sp,
+                fontWeight = FontWeight.Black,
                 color = if (snapshot.inTune) colors.inTune else MaterialTheme.colorScheme.onSurface,
             )
             Text(
@@ -217,16 +268,6 @@ private fun NoteReadout(snapshot: TunerSnapshot) {
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
-    }
-}
-
-/** Red → amber → green by |cents|. Step 4 replaces this with a continuous gradient. */
-@Composable
-fun centsColor(cents: Double, inTune: Boolean) = with(LocalTunerColors.current) {
-    when {
-        inTune || abs(cents) <= NoteMath.IN_TUNE_CENTS -> this.inTune
-        abs(cents) <= 20 -> close
-        else -> off
     }
 }
 

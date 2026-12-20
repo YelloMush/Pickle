@@ -10,6 +10,7 @@ import dev.yourname.tuner.dsp.Tuning
 import dev.yourname.tuner.dsp.Tunings
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.serialization.Serializable
@@ -76,3 +77,7 @@ class TuningRepository(private val dataStore: DataStore<Preferences>) {
         val CUSTOM_TUNINGS = stringPreferencesKey("custom_tunings_json")
     }
 }
+
+/** The tuning selected in settings; a deleted custom tuning falls back to Standard. */
+fun selectedTuning(settings: Flow<Settings>, tunings: Flow<List<Tuning>>): Flow<Tuning> =
+    combine(settings, tunings) { s, all -> all.firstOrNull { it.id == s.tuningId } ?: Tunings.STANDARD }

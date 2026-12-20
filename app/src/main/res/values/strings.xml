@@ -16,6 +16,7 @@
     <string name="detected_format">hearing %s</string>
     <string name="input_level">Input</string>
     <string name="string_chip_description">String %1$d, %2$s</string>
+    <string name="all_strings_in_tune">All strings in tune. Try this one:</string>
 
     <!-- Errors -->
     <string name="error_mic_title">Microphone unavailable</string>

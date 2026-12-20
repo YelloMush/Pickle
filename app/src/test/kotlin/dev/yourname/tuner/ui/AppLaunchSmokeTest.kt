@@ -7,8 +7,10 @@ import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.performScrollToNode
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
@@ -68,6 +70,35 @@ class AppLaunchSmokeTest {
         compose.onNodeWithContentDescription("Back").performClick()
         compose.waitUntil(timeoutMillis = 5_000) { compose.onAllNodesWithTextExists("Drop D") }
         compose.onNodeWithText("Drop D").assertIsDisplayed()
+    }
+
+    @Test
+    fun tabs_coachPlan_startsListeningPractice_andExploreShowsScales() {
+        shadowOf(ApplicationProvider.getApplicationContext<Application>())
+            .grantPermissions(Manifest.permission.RECORD_AUDIO)
+        scenario = ActivityScenario.launch(MainActivity::class.java)
+
+        // Coach: a fresh learner is level 1 and gets a plan.
+        compose.onNodeWithText("Coach").performClick()
+        compose.waitUntil(timeoutMillis = 5_000) { compose.onAllNodesWithTextExists("Level 1") }
+        compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Warm-up"))
+        compose.onNodeWithText("Warm-up").assertIsDisplayed()
+
+        // Start the first plan item (the warm-up drill) → listened practice with fretboard.
+        compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Start"))
+        compose.onAllNodes(hasText("Start")).onFirst().performClick()
+        compose.waitUntil(timeoutMillis = 5_000) { compose.onAllNodesWithTextExists("120 BPM") || compose.onAllNodesWithTextExists("60 BPM") }
+        compose.onNodeWithContentDescription("Pattern on the fretboard").assertExists()
+        compose.onNodeWithText("Start listening").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithContentDescription("Back").performClick()
+
+        // Explore: scales tab with the default A minor pentatonic.
+        compose.waitUntil(timeoutMillis = 5_000) { compose.onAllNodesWithTextExists("Explore") }
+        compose.onNodeWithText("Explore").performClick()
+        compose.waitUntil(timeoutMillis = 5_000) { compose.onAllNodesWithTextExists("A Minor pentatonic") }
+        compose.onNodeWithText("1 ♭3 4 5 ♭7").assertIsDisplayed()
+        compose.onNodeWithText("Chords").performClick()
+        compose.waitUntil(timeoutMillis = 5_000) { compose.onAllNodesWithTextExists("I – IV – V – I") }
     }
 
     private fun androidx.compose.ui.test.junit4.ComposeTestRule.onAllNodesWithTextExists(text: String) =
