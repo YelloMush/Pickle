@@ -1,0 +1,65 @@
+package dev.yourname.tuner.ui.settings
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory.Companion.APPLICATION_KEY
+import androidx.lifecycle.viewModelScope
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
+import dev.yourname.tuner.TunerApp
+import dev.yourname.tuner.data.Settings
+import dev.yourname.tuner.data.SettingsRepository
+import dev.yourname.tuner.data.ThemeMode
+import dev.yourname.tuner.data.TuningRepository
+import dev.yourname.tuner.dsp.Tuning
+import dev.yourname.tuner.dsp.Tunings
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
+
+data class SettingsUiState(val settings: Settings, val tunings: List<Tuning>)
+
+/** Shared by the Settings and Tuning editor screens (each gets its own instance). */
+class SettingsViewModel(
+    private val settingsRepository: SettingsRepository,
+    private val tuningRepository: TuningRepository,
+) : ViewModel() {
+
+    val state: StateFlow<SettingsUiState?> = combine(
+        settingsRepository.settings,
+        tuningRepository.tunings,
+        ::SettingsUiState,
+    ).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    fun setA4(a4: Double) = launch { settingsRepository.setA4(a4) }
+
+    fun setThemeMode(mode: ThemeMode) = launch { settingsRepository.setThemeMode(mode) }
+
+    fun selectTuning(id: String) = launch { settingsRepository.setTuning(id) }
+
+    fun deleteTuning(id: String) = launch {
+        tuningRepository.deleteCustom(id)
+        if (state.value?.settings?.tuningId == id) settingsRepository.setTuning(Tunings.STANDARD.id)
+    }
+
+    /** Saves the tuning and makes it the active one. */
+    fun saveCustomTuning(name: String, strings: List<Int>) = launch {
+        val tuning = tuningRepository.addCustom(name, strings)
+        settingsRepository.setTuning(tuning.id)
+    }
+
+    private fun launch(block: suspend () -> Unit) {
+        viewModelScope.launch { block() }
+    }
+
+    companion object {
+        val Factory: ViewModelProvider.Factory = viewModelFactory {
+            initializer {
+                val container = (this[APPLICATION_KEY] as TunerApp).container
+                SettingsViewModel(container.settingsRepository, container.tuningRepository)
+            }
+        }
+    }
+}
