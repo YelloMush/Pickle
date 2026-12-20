@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
@@ -37,6 +38,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
@@ -55,11 +58,16 @@ import dev.yourname.tuner.theory.ChordShapes
 import dev.yourname.tuner.theory.Fretboard
 import dev.yourname.tuner.theory.NoteName
 import dev.yourname.tuner.theory.Progressions
+import dev.yourname.tuner.theory.ScaleType
 import dev.yourname.tuner.theory.ScaleTypes
+import dev.yourname.tuner.ui.components.CHORD_CHART_HELP
 import dev.yourname.tuner.ui.components.ChipRow
 import dev.yourname.tuner.ui.components.ChordDiagram
 import dev.yourname.tuner.ui.components.DegreeLegend
+import dev.yourname.tuner.ui.components.FRETBOARD_HELP
 import dev.yourname.tuner.ui.components.Fretboard
+import dev.yourname.tuner.ui.components.HelpButton
+import dev.yourname.tuner.ui.components.HowToRead
 import dev.yourname.tuner.ui.components.KeySelector
 import dev.yourname.tuner.ui.components.LabelMode
 import dev.yourname.tuner.ui.components.LabelModeSelector
@@ -83,7 +91,20 @@ class ExploreViewModel(tuning: Flow<Tuning>) : ViewModel() {
     }
 }
 
-private val TABS = listOf("Scales", "Arpeggios", "Chords")
+private val TABS = listOf("Chords", "Scales", "Arpeggios")
+
+/** Open chords grouped the way beginners meet them. */
+private val CHORD_GROUPS = listOf(
+    "Start with these" to listOf("Em", "Am", "E", "A", "D", "G", "C", "Dm"),
+    "7th chords: bluesy" to listOf("E7", "A7", "D7", "G7", "C7", "B7"),
+    "Soft and jazzy" to listOf("Am7", "Em7", "Dm7", "Cmaj7", "Fmaj7", "Gmaj7", "Amaj7", "Dmaj7"),
+)
+
+private fun levelOf(type: ScaleType) = when (type.id) {
+    "minor_pentatonic", "major_pentatonic", "blues", "arp_major", "arp_minor" -> "Beginner"
+    "major", "natural_minor", "arp_dim", "arp_dom7", "arp_min7" -> "Intermediate"
+    else -> "Advanced"
+}
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -100,7 +121,8 @@ fun ExploreRoute(
         containerColor = Color.Transparent,
         topBar = {
             TopAppBar(
-                title = { Text("Explore") },
+                title = { Text("Learn") },
+                actions = { HelpButton() },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent),
             )
         },
@@ -111,51 +133,174 @@ fun ExploreRoute(
                     Tab(selected = tab == i, onClick = { tab = i }, text = { Text(title) })
                 }
             }
-            Spacer(Modifier.height(8.dp))
-            KeySelector(rootPc, { rootPc = it })
             when (tab) {
-                0, 1 -> PatternExplorer(arpeggios = tab == 1, tuning = tuning, rootPc = rootPc, onPractice = onPractice)
-                else -> ProgressionExplorer(rootPc, onPlayProgression)
+                0 -> ChordsTab(rootPc, { rootPc = it }, onPlayProgression)
+                else -> PatternTab(arpeggios = tab == 2, tuning = tuning, rootPc = rootPc, onRoot = { rootPc = it }, onPractice = onPractice)
             }
         }
     }
 }
 
 @Composable
-private fun PatternExplorer(arpeggios: Boolean, tuning: Tuning, rootPc: Int, onPractice: (String, Int, Int) -> Unit) {
+private fun Intro(text: String) {
+    Text(
+        text,
+        style = MaterialTheme.typography.bodyMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.padding(horizontal = 20.dp),
+    )
+}
+
+@Composable
+private fun Heading(text: String, sub: String? = null) {
+    Column(Modifier.padding(horizontal = 20.dp).semantics { heading() }) {
+        Text(text, style = MaterialTheme.typography.titleLarge)
+        sub?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+    }
+}
+
+@Composable
+private fun KeyPicker(rootPc: Int, onRoot: (Int) -> Unit, label: String) {
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Text(label, style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(horizontal = 20.dp))
+        KeySelector(rootPc, onRoot)
+    }
+}
+
+// --- Chords -------------------------------------------------------------------------------
+
+@Composable
+private fun ChordsTab(keyPc: Int, onKey: (Int) -> Unit, onPlay: (String, Int) -> Unit) {
+    LazyColumn(contentPadding = PaddingValues(vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        item {
+            Intro("A chord is a few notes strummed together. Most songs use just 3–4 chords, so learning a handful gets you playing real music.")
+        }
+        item { HowToRead("How to read a chord chart", CHORD_CHART_HELP, Modifier.padding(horizontal = 16.dp)) }
+        CHORD_GROUPS.forEach { (title, names) -> chordGrid(title, names) }
+
+        item {
+            Spacer(Modifier.height(8.dp))
+            Heading(
+                "Chord progressions",
+                "A progression is the order of chords in a song. These patterns are used in thousands of songs.",
+            )
+        }
+        item { KeyPicker(keyPc, onKey, "Key (moves every chord higher or lower)") }
+        items(Progressions.ALL, key = { it.id }) { progression ->
+            ProgressionCard(progression.id, keyPc, onPlay, Modifier.padding(horizontal = 16.dp))
+        }
+    }
+}
+
+private fun LazyListScope.chordGrid(title: String, names: List<String>) {
+    item(key = "h_$title") { Heading(title) }
+    items(names.chunked(4), key = { "row_" + it.joinToString() }) { row ->
+        Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
+            row.forEach { name ->
+                val shape = ChordShapes.OPEN.getValue(name)
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text(name, style = MaterialTheme.typography.titleMedium)
+                    ChordDiagram(shape, Modifier.size(width = 76.dp, height = 96.dp), description = "$name chord chart")
+                }
+            }
+            repeat(4 - row.size) { Spacer(Modifier.width(76.dp)) }
+        }
+    }
+}
+
+@Composable
+private fun ProgressionCard(id: String, keyPc: Int, onPlay: (String, Int) -> Unit, modifier: Modifier = Modifier) {
+    val progression = Progressions.byId(id)
+    val key = NoteName.KEYS[keyPc]
+    val chords = remember(id, keyPc) { progression.realize(key) }
+    GlassCard(modifier.fillMaxWidth()) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(chords.joinToString(" → ") { it.name }, style = MaterialTheme.typography.titleLarge)
+            Text(progression.description, style = MaterialTheme.typography.bodyMedium)
+            Text(
+                "Pattern: ${progression.name} (works in any key)",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                items(chords.distinctBy { it.name }) { chord ->
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text(chord.name, style = MaterialTheme.typography.titleSmall)
+                        ChordDiagram(ChordShapes.forChord(chord), Modifier.size(width = 76.dp, height = 96.dp), description = "${chord.name} chord chart")
+                    }
+                }
+            }
+            Button(onClick = { onPlay(id, keyPc) }) {
+                Icon(painterResource(R.drawable.ic_play), contentDescription = null)
+                Spacer(Modifier.width(8.dp))
+                Text("Play along")
+            }
+        }
+    }
+}
+
+// --- Scales & arpeggios ---------------------------------------------------------------------
+
+@Composable
+private fun PatternTab(arpeggios: Boolean, tuning: Tuning, rootPc: Int, onRoot: (Int) -> Unit, onPractice: (String, Int, Int) -> Unit) {
     val types = if (arpeggios) ScaleTypes.ARPEGGIOS else ScaleTypes.SCALES
     var typeId by rememberSaveable(arpeggios) { mutableStateOf(types.first().id) }
     var positionNumber by rememberSaveable(arpeggios, typeId, rootPc) { mutableIntStateOf(1) } // 0 = whole neck
-    var labelMode by rememberSaveable { mutableStateOf(LabelMode.Intervals) }
+    var labelMode by rememberSaveable { mutableStateOf(LabelMode.Fingers) }
 
     val type = ScaleTypes.byId(typeId)
     val root = NoteName.KEYS[rootPc]
     val positions = remember(tuning, rootPc, typeId) { Fretboard.positions(tuning.strings, rootPc, type) }
     val position = positions.firstOrNull { it.number == positionNumber }
 
-    LazyColumn(contentPadding = PaddingValues(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    LazyColumn(contentPadding = PaddingValues(top = 12.dp, bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         item {
-            Spacer(Modifier.height(4.dp))
-            ChipRow(types, type, { it.name }, { typeId = it.id })
+            Intro(
+                if (arpeggios) {
+                    "An arpeggio is a chord played one note at a time. Great for melodies and solos that fit the chords underneath."
+                } else {
+                    "A scale is a set of notes that sound good together: the notes you use for solos and melodies. Learn one shape at a time."
+                },
+            )
+        }
+        item { KeyPicker(rootPc, onRoot, "Key (the home note)") }
+        item {
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(if (arpeggios) "Chord type" else "Scale", style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(horizontal = 20.dp))
+                ChipRow(types, type, { it.name }, { typeId = it.id })
+            }
         }
         item {
             GlassCard(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text("$root ${type.name}", style = MaterialTheme.typography.titleLarge)
-                    Text(type.formula, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
-                    Text(type.spell(root).joinToString("  "), style = MaterialTheme.typography.bodyLarge)
-                    Text(type.summary, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text("$root ${type.name}", style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
+                        Text(levelOf(type), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                    Text(type.summary, style = MaterialTheme.typography.bodyMedium)
+                    Text("Notes: " + type.spell(root).joinToString("  "), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
+                    Text(
+                        "Intervals from the root: ${type.formula}",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
                 }
             }
         }
         item {
-            val choices = listOf(0) + positions.map { it.number }
-            ChipRow(choices, positionNumber, { n ->
-                if (n == 0) "Whole neck" else positions.first { it.number == n }.let { "Pos $n · fr ${it.minFret}–${it.maxFret}" }
-            }, { positionNumber = it })
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text("Where on the neck", style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(horizontal = 20.dp))
+                val choices = positions.map { it.number } + 0
+                ChipRow(choices, positionNumber, { n ->
+                    if (n == 0) "Whole neck" else positions.first { it.number == n }.let { "Shape $n · frets ${it.minFret}–${it.maxFret}" }
+                }, { positionNumber = it })
+            }
         }
         item {
-            LabelModeSelector(labelMode, { labelMode = it }, Modifier.fillMaxWidth().padding(horizontal = 16.dp))
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text("Show in the dots", style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(horizontal = 20.dp))
+                LabelModeSelector(labelMode, { labelMode = it }, Modifier.fillMaxWidth().padding(horizontal = 16.dp))
+            }
         }
         item {
             val label = patternLabel(labelMode, type, root)
@@ -163,18 +308,19 @@ private fun PatternExplorer(arpeggios: Boolean, tuning: Tuning, rootPc: Int, onP
             if (position == null) {
                 val notes = remember(tuning, rootPc, typeId) { Fretboard.allNotes(tuning.strings, rootPc, type, 0, 15) }
                 Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 8.dp)) {
-                    Fretboard(tuning.strings.size, notes, label, 0, 15, Modifier.width(760.dp).height(220.dp), description = description)
+                    Fretboard(tuning.strings.size, notes, label, 0, 15, Modifier.width(780.dp).height(230.dp), description = description)
                 }
             } else {
                 val from = (position.minFret - 1).coerceAtLeast(0)
                 val to = maxOf(position.maxFret + 1, from + 5)
                 Fretboard(
                     tuning.strings.size, position.notes, label, from, to,
-                    Modifier.fillMaxWidth().height(220.dp).padding(horizontal = 8.dp), description = description,
+                    Modifier.fillMaxWidth().height(230.dp).padding(horizontal = 8.dp), description = description,
                 )
             }
         }
         item { DegreeLegend(Modifier.padding(horizontal = 20.dp)) }
+        item { HowToRead("How to read the neck diagram", FRETBOARD_HELP, Modifier.padding(horizontal = 16.dp)) }
         item {
             Button(
                 onClick = { onPractice(typeId, rootPc, positionNumber) },
@@ -183,41 +329,7 @@ private fun PatternExplorer(arpeggios: Boolean, tuning: Tuning, rootPc: Int, onP
             ) {
                 Icon(painterResource(R.drawable.ic_play), contentDescription = null)
                 Spacer(Modifier.width(8.dp))
-                Text(if (position == null) "Pick a position to practise" else "Practise this position")
-            }
-        }
-    }
-}
-
-@Composable
-private fun ProgressionExplorer(keyPc: Int, onPlay: (String, Int) -> Unit) {
-    val key = NoteName.KEYS[keyPc]
-    LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        items(Progressions.ALL, key = { it.id }) { progression ->
-            val chords = remember(progression, keyPc) { progression.realize(key) }
-            GlassCard(Modifier.fillMaxWidth()) {
-                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(progression.name, style = MaterialTheme.typography.titleLarge)
-                    Text(
-                        chords.joinToString("  ") { it.name },
-                        style = MaterialTheme.typography.titleMedium,
-                        color = MaterialTheme.colorScheme.primary,
-                    )
-                    Text(progression.description, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        items(chords.distinctBy { it.name }) { chord ->
-                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                Text(chord.name, style = MaterialTheme.typography.titleSmall)
-                                ChordDiagram(ChordShapes.forChord(chord), Modifier.size(width = 76.dp, height = 96.dp), description = "${chord.name} chord")
-                            }
-                        }
-                    }
-                    Button(onClick = { onPlay(progression.id, keyPc) }) {
-                        Icon(painterResource(R.drawable.ic_play), contentDescription = null)
-                        Spacer(Modifier.width(8.dp))
-                        Text("Play along")
-                    }
-                }
+                Text(if (position == null) "Pick a shape to practise" else "Practise this shape (the app listens)")
             }
         }
     }

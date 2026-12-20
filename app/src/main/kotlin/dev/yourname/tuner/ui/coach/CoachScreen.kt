@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
@@ -51,7 +52,10 @@ import dev.yourname.tuner.coach.SkillCategory
 import dev.yourname.tuner.coach.SkillProfile
 import dev.yourname.tuner.coach.Song
 import dev.yourname.tuner.theory.NoteName
+import dev.yourname.tuner.ui.components.ExerciseText
 import dev.yourname.tuner.ui.components.GradientBar
+import dev.yourname.tuner.ui.components.HelpButton
+import dev.yourname.tuner.ui.components.HowToRead
 import dev.yourname.tuner.ui.components.Pill
 import dev.yourname.tuner.ui.components.SectionTitle
 import dev.yourname.tuner.ui.components.pct
@@ -71,8 +75,9 @@ fun CoachRoute(
         containerColor = Color.Transparent,
         topBar = {
             TopAppBar(
-                title = { Text("Coach") },
+                title = { Text("Your practice") },
                 actions = {
+                    HelpButton()
                     IconButton(onClick = onAllExercises) {
                         Icon(painterResource(R.drawable.ic_list), contentDescription = "All exercises")
                     }
@@ -92,28 +97,61 @@ fun CoachRoute(
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             item { ProfileHero(profile, Modifier.padding(horizontal = 16.dp)) }
-            item { SkillBars(profile, Modifier.padding(horizontal = 16.dp)) }
-            item { SectionTitle("Today's plan", Modifier.semantics { heading() }) }
+            if (profile.totalSessions == 0) {
+                item {
+                    HowToRead(
+                        "How the coach works",
+                        listOf(
+                            "Each day it picks a few short exercises for you.",
+                            "It listens while you play scales and finger exercises and scores you.",
+                            "Do well and the speed goes up and new exercises unlock; struggle and it slows down.",
+                            "Exercises come back a few days later so you don't forget them.",
+                        ),
+                        Modifier.padding(horizontal = 16.dp),
+                        initiallyOpen = true,
+                    )
+                }
+            }
+            item {
+                Column(Modifier.padding(horizontal = 20.dp).semantics { heading() }) {
+                    Text("Today's practice", style = MaterialTheme.typography.titleLarge)
+                    Text(
+                        "About 15 minutes. Go top to bottom, or skip anything you don't feel like today.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
             if (ui.tuning.strings != dev.yourname.tuner.dsp.Tunings.STANDARD.strings) {
                 item {
                     Text(
-                        "Chord drills are paused while you're in ${ui.tuning.name}.",
+                        "Chord exercises are paused while your guitar is in ${ui.tuning.name} tuning.",
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(horizontal = 20.dp),
                     )
                 }
             }
-            items(ui.plan, key = { it.exercise.id }) { rec ->
-                PlanCard(rec, onStart = { onStart(rec) }, onSkip = { viewModel.skip(rec) }, Modifier.padding(horizontal = 16.dp))
+            val mastery = ui.exercises.associate { it.exercise.id to it.mastery }
+            itemsIndexed(ui.plan, key = { _, rec -> rec.exercise.id }) { i, rec ->
+                PlanCard(
+                    rec,
+                    mastery = mastery[rec.exercise.id],
+                    first = i == 0,
+                    onStart = { onStart(rec) },
+                    onSkip = { viewModel.skip(rec) },
+                    modifier = Modifier.padding(horizontal = 16.dp),
+                )
             }
+            item { SectionTitle("Your skills") }
+            item { SkillBars(profile, Modifier.padding(horizontal = 16.dp)) }
             ui.song?.let { song ->
                 item { SectionTitle("Song to learn") }
                 item { SongCard(song, Modifier.padding(horizontal = 16.dp)) }
             }
             item {
                 TextButton(onClick = onAllExercises, modifier = Modifier.padding(horizontal = 8.dp)) {
-                    Text("Browse all ${ui.exercises.size} exercises")
+                    Text("See all ${ui.exercises.size} exercises")
                 }
             }
         }
@@ -128,12 +166,15 @@ private fun ProfileHero(profile: SkillProfile, modifier: Modifier = Modifier) {
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("Level ${profile.level}", style = MaterialTheme.typography.headlineLarge, color = Color.White)
+                Column {
+                    Text("Level ${profile.level}", style = MaterialTheme.typography.headlineLarge, color = Color.White)
+                    Text(ExerciseText.level(profile.level), style = MaterialTheme.typography.titleSmall, color = Color.White.copy(alpha = 0.85f))
+                }
                 Spacer(Modifier.weight(1f))
                 Icon(painterResource(R.drawable.ic_flame), contentDescription = null, tint = Color(0xFFFFC145))
                 Spacer(Modifier.width(4.dp))
                 Text(
-                    "${profile.streakDays}-day streak",
+                    if (profile.streakDays == 1) "1 day in a row" else "${profile.streakDays} days in a row",
                     style = MaterialTheme.typography.titleMedium,
                     color = Color.White,
                 )
@@ -142,8 +183,14 @@ private fun ProfileHero(profile: SkillProfile, modifier: Modifier = Modifier) {
                 Box(Modifier.fillMaxWidth(profile.levelProgress.toFloat()).height(10.dp).clip(RoundedCornerShape(50)).background(Color.White))
             }
             Text(
-                "${profile.totalSessions} sessions · ${profile.mastered} mastered",
+                if (profile.level >= 10) "Top level reached" else "${(profile.levelProgress * 100).toInt()} % of the way to level ${profile.level + 1}",
                 style = MaterialTheme.typography.bodyMedium,
+                color = Color.White.copy(alpha = 0.9f),
+            )
+            Text(
+                "${profile.totalSessions} session${if (profile.totalSessions == 1) "" else "s"} played · " +
+                    "${profile.mastered} exercise${if (profile.mastered == 1) "" else "s"} learned",
+                style = MaterialTheme.typography.bodySmall,
                 color = Color.White.copy(alpha = 0.85f),
             )
         }
@@ -153,17 +200,34 @@ private fun ProfileHero(profile: SkillProfile, modifier: Modifier = Modifier) {
 @Composable
 private fun SkillBars(profile: SkillProfile, modifier: Modifier = Modifier) {
     GlassCard(modifier.fillMaxWidth()) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             SkillCategory.entries.forEach { cat ->
                 val value = profile.categories[cat] ?: 0.0
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(cat.title, style = MaterialTheme.typography.labelLarge, modifier = Modifier.width(88.dp))
-                    GradientBar(value.toFloat(), Modifier.weight(1f))
-                    Text(pct(value), style = MaterialTheme.typography.labelMedium, modifier = Modifier.width(48.dp).padding(start = 8.dp))
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Row(verticalAlignment = Alignment.Bottom) {
+                        Text(cat.title, style = MaterialTheme.typography.titleSmall)
+                        Spacer(Modifier.width(8.dp))
+                        Text(
+                            ExerciseText.category(cat),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.weight(1f),
+                        )
+                        Text(pct(value), style = MaterialTheme.typography.labelMedium)
+                    }
+                    GradientBar(value.toFloat())
                 }
             }
         }
     }
+}
+
+fun reasonLabel(reason: Reason) = when (reason) {
+    Reason.WarmUp -> "Warm up"
+    Reason.Improve -> "Keep going"
+    Reason.Review -> "Refresh"
+    Reason.New -> "New for you"
+    Reason.Chords -> "Chords"
 }
 
 fun TunerColors.forReason(reason: Reason): Color = when (reason) {
@@ -174,36 +238,53 @@ fun TunerColors.forReason(reason: Reason): Color = when (reason) {
     Reason.Chords -> inTune
 }
 
-/** "Key of A · 70 BPM" style subtitle for an exercise. */
+/** "Key of A · 60 beats/min (slow)" style subtitle for an exercise. */
 fun exerciseSubtitle(exercise: Exercise, tempo: Int, root: NoteName?): String = when (val spec = exercise.spec) {
-    is ExerciseSpec.Pattern -> "Key of ${root ?: spec.defaultRoot} · $tempo BPM"
-    is ExerciseSpec.Spider -> "Frets ${spec.startFret}–${spec.startFret + 3} · $tempo BPM"
-    is ExerciseSpec.ChordChanges -> "${spec.chordA} ↔ ${spec.chordB} · goal ${spec.targetPerMinute}/min"
-    is ExerciseSpec.ProgressionPlay -> "Key of ${spec.key} · $tempo BPM"
+    is ExerciseSpec.Pattern -> "Key of ${root ?: spec.defaultRoot} · ${ExerciseText.speed(tempo)}"
+    is ExerciseSpec.Spider -> ExerciseText.speed(tempo)
+    is ExerciseSpec.ChordChanges -> "Goal: ${spec.targetPerMinute} clean switches in a minute"
+    is ExerciseSpec.ProgressionPlay -> ExerciseText.speed(tempo)
 }
 
 @Composable
-private fun PlanCard(rec: Recommendation, onStart: () -> Unit, onSkip: () -> Unit, modifier: Modifier = Modifier) {
+private fun PlanCard(
+    rec: Recommendation,
+    mastery: Double?,
+    first: Boolean,
+    onStart: () -> Unit,
+    onSkip: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     val colors = LocalTunerColors.current
     GlassCard(modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Pill(rec.reason.label, colors.forReason(rec.reason))
-                Spacer(Modifier.width(8.dp))
-                Text(rec.exercise.category.title, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Pill(reasonLabel(rec.reason), colors.forReason(rec.reason))
+                if (first) {
+                    Spacer(Modifier.width(6.dp))
+                    Pill("Start here", MaterialTheme.colorScheme.primary)
+                }
                 Spacer(Modifier.weight(1f))
-                Text("Lv ${rec.exercise.difficulty}", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(ExerciseText.level(rec.exercise.difficulty), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             Text(rec.exercise.title, style = MaterialTheme.typography.titleLarge)
-            Text(exerciseSubtitle(rec.exercise, rec.tempo, rec.root), style = MaterialTheme.typography.bodyMedium)
-            Text(rec.detail, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(ExerciseText.whatToDo(rec.exercise, rec.root), style = MaterialTheme.typography.bodyMedium)
+            Text(exerciseSubtitle(rec.exercise, rec.tempo, rec.root), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                GradientBar((mastery ?: 0.0).toFloat(), Modifier.weight(1f), height = 6)
+                Spacer(Modifier.width(8.dp))
+                Text(
+                    if (rec.reason == Reason.Review) rec.detail else ExerciseText.progress(mastery),
+                    style = MaterialTheme.typography.labelMedium,
+                )
+            }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Button(onClick = onStart) {
                     Icon(painterResource(R.drawable.ic_play), contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(6.dp))
                     Text("Start")
                 }
-                OutlinedButton(onClick = onSkip) { Text("Not now") }
+                OutlinedButton(onClick = onSkip) { Text("Skip today") }
             }
         }
     }
@@ -226,7 +307,7 @@ fun SongCard(song: Song, modifier: Modifier = Modifier, onDismiss: (() -> Unit)?
                     "Chords: ${song.chords}" + if (song.capo > 0) " · capo ${song.capo}" else "",
                     style = MaterialTheme.typography.bodySmall,
                 )
-                Text("${song.techniques} · difficulty ${song.difficulty}/10", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text("${song.techniques} · ${ExerciseText.level(song.difficulty)}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             if (onDismiss != null) {
                 IconButton(onClick = onDismiss) { Icon(painterResource(R.drawable.ic_close), contentDescription = "Dismiss song") }
@@ -249,6 +330,7 @@ fun ExercisesRoute(
         topBar = {
             TopAppBar(
                 title = { Text("All exercises") },
+                actions = { HelpButton() },
                 navigationIcon = {
                     IconButton(onClick = onBack) { Icon(painterResource(R.drawable.ic_arrow_back), contentDescription = "Back") }
                 },
@@ -258,7 +340,12 @@ fun ExercisesRoute(
     ) { padding ->
         LazyColumn(Modifier.padding(padding).fillMaxSize(), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             SkillCategory.entries.forEach { cat ->
-                item(key = cat.name) { Text(cat.title, style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(top = 8.dp)) }
+                item(key = cat.name) {
+                    Column(Modifier.padding(top = 8.dp)) {
+                        Text(cat.title, style = MaterialTheme.typography.titleLarge)
+                        Text(ExerciseText.category(cat), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
                 items(ui.exercises.filter { it.exercise.category == cat }, key = { it.exercise.id }) { row ->
                     GlassCard(
                         Modifier.fillMaxWidth().clickable(enabled = row.unlocked) {
@@ -269,17 +356,18 @@ fun ExercisesRoute(
                         Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
                             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                 Text(row.exercise.title, style = MaterialTheme.typography.titleMedium)
+                                Text(ExerciseText.level(row.exercise.difficulty), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                 if (row.unlocked) {
                                     val m = row.mastery
                                     if (m == null) {
-                                        Text("New · Lv ${row.exercise.difficulty}", style = MaterialTheme.typography.bodySmall, color = colors.root)
+                                        Text("Ready to try", style = MaterialTheme.typography.bodySmall, color = colors.root)
                                     } else {
                                         GradientBar(m.toFloat(), height = 6)
-                                        Text("${pct(m)} · ${row.tempo} BPM", style = MaterialTheme.typography.bodySmall)
+                                        Text("${ExerciseText.progress(m)} · ${ExerciseText.speed(row.tempo)}", style = MaterialTheme.typography.bodySmall)
                                     }
                                 } else {
                                     Text(
-                                        "Needs: " + row.needs.joinToString(),
+                                        "Unlocks after: " + row.needs.joinToString(),
                                         style = MaterialTheme.typography.bodySmall,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     )

@@ -53,9 +53,9 @@ sealed interface SessionOutcome {
 }
 
 enum class Rating(val score: Double, val label: String) {
-    Clean(1.0, "Clean"),
-    SomeBuzz(0.7, "Some buzz or late changes"),
-    Struggled(0.4, "Struggled"),
+    Clean(1.0, "Nailed it: chords rang clearly, changes on time"),
+    SomeBuzz(0.7, "Mostly OK: some buzzing or late changes"),
+    Struggled(0.4, "Struggled: hard to keep up"),
 }
 
 data class CoachUpdate(

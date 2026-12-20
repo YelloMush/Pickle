@@ -55,6 +55,10 @@ import dev.yourname.tuner.coach.Outcome
 import dev.yourname.tuner.coach.PracticeResult
 import dev.yourname.tuner.dsp.NoteMath
 import dev.yourname.tuner.ui.components.CoachUpdateCard
+import dev.yourname.tuner.ui.components.ExerciseText
+import dev.yourname.tuner.ui.components.FRETBOARD_HELP
+import dev.yourname.tuner.ui.components.HelpButton
+import dev.yourname.tuner.ui.components.HowToRead
 import dev.yourname.tuner.ui.components.DegreeLegend
 import dev.yourname.tuner.ui.components.Fretboard
 import dev.yourname.tuner.ui.components.LabelMode
@@ -79,10 +83,11 @@ fun PracticeRoute(
         containerColor = Color.Transparent,
         topBar = {
             TopAppBar(
-                title = { Text(ui.plan?.title ?: "Practice", maxLines = 1) },
+                title = { Text(if (ui.plan?.exercise == null) "Free practice" else "Practice") },
                 navigationIcon = {
                     IconButton(onClick = onBack) { Icon(painterResource(R.drawable.ic_arrow_back), contentDescription = "Back") }
                 },
+                actions = { HelpButton() },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent),
             )
         },
@@ -131,9 +136,12 @@ private fun PracticeContent(
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         GlassCard(Modifier.fillMaxWidth()) {
-            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(plan.subtitle, style = MaterialTheme.typography.titleMedium)
-                Text(plan.tip, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text(plan.title, style = MaterialTheme.typography.titleLarge)
+                Text("What to do", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+                Text(plan.whatToDo, style = MaterialTheme.typography.bodyLarge)
+                Text(plan.subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text("Tip: ${plan.tip}", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 if (plan.exercise == null) {
                     Text("Free practice: not recorded by the coach.", style = MaterialTheme.typography.bodySmall, color = colors.fifth)
                 }
@@ -150,17 +158,20 @@ private fun PracticeContent(
             modifier = Modifier.fillMaxWidth().height(210.dp),
             description = "Pattern on the fretboard",
         )
-        if (plan.type != null) {
-            LabelModeSelector(labelMode, { labelMode = it }, Modifier.fillMaxWidth())
-            DegreeLegend()
-        }
-
         when (ui.phase) {
             Phase.Loading -> Unit
             Phase.Ready -> ReadyPanel(ui, onStart, onTempo, onOctaveLenient)
             Phase.Listening -> ListeningPanel(ui, onStop)
             Phase.Done -> DonePanel(ui, onAgain, onDone)
         }
+        Spacer(Modifier.height(8.dp))
+        if (plan.type != null) {
+            Text("Show in the dots", style = MaterialTheme.typography.labelLarge)
+            LabelModeSelector(labelMode, { labelMode = it }, Modifier.fillMaxWidth())
+            DegreeLegend()
+        }
+        HowToRead("How to read the neck diagram", FRETBOARD_HELP)
+
     }
 }
 
@@ -175,8 +186,12 @@ private fun ReadyPanel(ui: PracticeUi, onStart: () -> Unit, onTempo: (Int) -> Un
     TempoControl(ui.tempo, onTempo)
     Row(verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
-            Text("Any octave", style = MaterialTheme.typography.titleSmall)
-            Text("Accept the right note in another octave", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text("Easy scoring", style = MaterialTheme.typography.titleSmall)
+            Text(
+                "Count a note as right if it has the right name, even played higher or lower. Turn off for exact positions.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
         Switch(checked = ui.octaveLenient, onCheckedChange = onOctaveLenient)
     }
@@ -186,7 +201,8 @@ private fun ReadyPanel(ui: PracticeUi, onStart: () -> Unit, onTempo: (Int) -> Un
         Text("Start listening")
     }
     Text(
-        "Play the notes in order at the metronome's pace. The ring shows the next note.",
+        "1. Tap Start listening.  2. Play each note in order; the pink ring shows the next one.  " +
+            "3. Keep time with the flashing dots. Slow is fine.  4. It finishes by itself at the last note.",
         style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
@@ -194,9 +210,10 @@ private fun ReadyPanel(ui: PracticeUi, onStart: () -> Unit, onTempo: (Int) -> Un
 
 @Composable
 private fun TempoControl(tempo: Int, onTempo: (Int) -> Unit) {
+    Text("Speed (metronome)", style = MaterialTheme.typography.labelLarge)
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         FilledTonalIconButton(onClick = { onTempo(tempo - 5) }) { Icon(painterResource(R.drawable.ic_remove), contentDescription = "Slower") }
-        Text("$tempo BPM", style = MaterialTheme.typography.headlineSmall)
+        Text(ExerciseText.speed(tempo), style = MaterialTheme.typography.titleLarge)
         FilledTonalIconButton(onClick = { onTempo(tempo + 5) }) { Icon(painterResource(R.drawable.ic_add), contentDescription = "Faster") }
     }
 }
@@ -208,20 +225,19 @@ private fun ListeningPanel(ui: PracticeUi, onStop: () -> Unit) {
     val next = plan.sequence.getOrNull(ui.index)
     MetronomeDots(ui.beat)
     LinearProgressIndicator(progress = { ui.index.toFloat() / plan.sequence.size }, modifier = Modifier.fillMaxWidth())
-    Text("${ui.index} / ${plan.sequence.size} · ${ui.tempo} BPM", style = MaterialTheme.typography.labelLarge)
+    Text("${ui.index} of ${plan.sequence.size} notes · ${ExerciseText.speed(ui.tempo)}", style = MaterialTheme.typography.labelLarge)
     next?.let {
         val stringNumber = plan.stringCount - it.string
-        Text(
-            "Next: ${NoteMath.noteName(it.midi)} · string $stringNumber, fret ${it.fret}, finger ${it.finger}",
-            style = MaterialTheme.typography.titleLarge,
-        )
+        val where = if (it.fret == 0) "open (no finger)" else "fret ${it.fret} · finger ${it.finger}"
+        Text("Next: string $stringNumber · $where", style = MaterialTheme.typography.titleLarge)
+        Text("(the note ${NoteMath.pitchClass(it.midi)})", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
     val heard = ui.lastHeardMidi
     if (heard != null && ui.lastOutcome != null) {
         val (text, color) = when (ui.lastOutcome) {
-            Outcome.Correct -> "✓ ${NoteMath.noteName(heard)}" to colors.inTune
-            Outcome.SkippedOne -> "Skipped one · ${NoteMath.noteName(heard)}" to colors.close
-            Outcome.Wrong -> "Heard ${NoteMath.noteName(heard)}, try again" to colors.off
+            Outcome.Correct -> "✓ Right note" to colors.inTune
+            Outcome.SkippedOne -> "You skipped a note. That's OK, keep going" to colors.close
+            Outcome.Wrong -> "Not quite: that was ${NoteMath.pitchClass(heard)}. Try the ringed note again" to colors.off
         }
         val animated by animateColorAsState(color, label = "feedback")
         Text(text, color = animated, style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
@@ -229,7 +245,7 @@ private fun ListeningPanel(ui: PracticeUi, onStop: () -> Unit) {
     OutlinedButton(onClick = onStop, modifier = Modifier.fillMaxWidth().height(52.dp)) {
         Icon(painterResource(R.drawable.ic_stop), contentDescription = null)
         Spacer(Modifier.width(8.dp))
-        Text("Stop and score")
+        Text("Finish and see my score")
     }
 }
 
@@ -256,7 +272,10 @@ private fun DonePanel(ui: PracticeUi, onAgain: () -> Unit, onDone: () -> Unit) {
     ui.result?.let { ResultSummary(it) }
     ui.update?.let { CoachUpdateCard(it) }
     if (ui.update == null && ui.plan?.exercise != null) {
-        Text("No notes heard, so nothing was recorded.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(
+            "No right notes were heard, so this didn't count. Check nothing covers the mic and try again.",
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
     }
     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         OutlinedButton(onClick = onAgain, modifier = Modifier.weight(1f)) { Text("Again") }
@@ -268,11 +287,17 @@ private fun DonePanel(ui: PracticeUi, onAgain: () -> Unit, onDone: () -> Unit) {
 private fun ResultSummary(r: PracticeResult) {
     GlassCard(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text("${r.correct} / ${r.notesExpected} notes · accuracy ${pct(r.accuracy)}", style = MaterialTheme.typography.titleMedium)
-            Text("Wrong ${r.wrong} · missed ${r.missed}", style = MaterialTheme.typography.bodyMedium)
-            r.achievedBpm?.let { Text("Your pace ≈ ${it.roundToInt()} BPM", style = MaterialTheme.typography.bodyMedium) }
-            r.evenness?.let { Text("Evenness ${pct(it)}", style = MaterialTheme.typography.bodyMedium) }
-            r.meanAbsCents?.let { Text("Intonation ±${it.roundToInt()}¢", style = MaterialTheme.typography.bodyMedium) }
+            Text("You played ${r.correct} of ${r.notesExpected} notes right", style = MaterialTheme.typography.titleMedium)
+            Text("Wrong notes: ${r.wrong} · skipped: ${r.missed}", style = MaterialTheme.typography.bodyMedium)
+            r.achievedBpm?.let { Text("Your speed: about ${it.roundToInt()} beats/min", style = MaterialTheme.typography.bodyMedium) }
+            r.evenness?.let {
+                val word = if (it >= 0.85) "very steady" else if (it >= 0.65) "fairly steady" else "uneven: try slower"
+                Text("Timing: $word (${pct(it)})", style = MaterialTheme.typography.bodyMedium)
+            }
+            r.meanAbsCents?.let {
+                val word = if (it <= 10) "clean" else if (it <= 25) "OK" else "pressing too hard or bending?"
+                Text("Pitch: $word (±${it.roundToInt()} cents)", style = MaterialTheme.typography.bodyMedium)
+            }
         }
     }
 }

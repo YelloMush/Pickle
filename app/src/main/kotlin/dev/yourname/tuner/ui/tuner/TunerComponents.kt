@@ -16,6 +16,9 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
@@ -136,11 +139,18 @@ fun StringChips(
 ) {
     val colors = LocalTunerColors.current
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        FilterChip(
-            selected = mode == TargetMode.Auto,
-            onClick = onAutoSelected,
-            label = { Text(stringResource(R.string.mode_auto)) },
+        Text(
+            if (tuned.size == tuning.strings.size) stringResource(R.string.all_tuned_count)
+            else stringResource(R.string.tuned_count, tuned.size, tuning.strings.size),
+            style = MaterialTheme.typography.titleSmall,
+            color = if (tuned.size == tuning.strings.size) colors.inTune else MaterialTheme.colorScheme.onSurface,
         )
+        Text(
+            stringResource(if (mode == TargetMode.Auto) R.string.mode_auto_hint else R.string.mode_manual_hint),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Spacer(Modifier.height(10.dp))
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
             tuning.strings.forEachIndexed { index, midi ->
                 val selected = when (mode) {
@@ -154,6 +164,7 @@ fun StringChips(
                     if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f),
                     label = "chip",
                 )
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Box(
                     Modifier
                         .size(48.dp)
@@ -175,7 +186,20 @@ fun StringChips(
                         color = if (selected) MaterialTheme.colorScheme.onPrimary else Color.Unspecified,
                     )
                 }
+                Text(
+                    "${tuning.strings.size - index}",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(top = 4.dp),
+                )
+                }
             }
         }
+        Spacer(Modifier.height(8.dp))
+        FilterChip(
+            selected = mode == TargetMode.Auto,
+            onClick = onAutoSelected,
+            label = { Text(stringResource(R.string.mode_auto)) },
+        )
     }
 }

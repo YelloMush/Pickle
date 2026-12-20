@@ -27,6 +27,7 @@ import dev.yourname.tuner.theory.FretNote
 import dev.yourname.tuner.theory.NoteName
 import dev.yourname.tuner.theory.ScaleType
 import dev.yourname.tuner.theory.ScaleTypes
+import dev.yourname.tuner.ui.components.ExerciseText
 import dev.yourname.tuner.ui.navigation.PracticeDestination
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -43,6 +44,7 @@ data class PracticePlan(
     val exercise: Exercise?,
     val title: String,
     val subtitle: String,
+    val whatToDo: String,
     val tip: String,
     val sequence: List<FretNote>,
     val stringCount: Int,
@@ -59,7 +61,7 @@ data class PracticeUi(
     val beat: Long = 0,
     val lastOutcome: Outcome? = null,
     val lastHeardMidi: Int? = null,
-    val octaveLenient: Boolean = false,
+    val octaveLenient: Boolean = true,
     val result: PracticeResult? = null,
     val update: CoachUpdate? = null,
     val error: MicrophoneException.Reason? = null,
@@ -94,7 +96,7 @@ class PracticeViewModel(
                 plan.exercise != null -> state.skills[plan.exercise.id]?.tempo ?: plan.exercise.startTempo
                 else -> 60
             }
-            _ui.value = PracticeUi(phase = Phase.Ready, plan = plan, tempo = tempo)
+            _ui.update { it.copy(phase = Phase.Ready, plan = plan, tempo = tempo) }
         }
     }
 
@@ -109,14 +111,14 @@ class PracticeViewModel(
         }
         val type = (spec as? ExerciseSpec.Pattern)?.let { ScaleTypes.byId(it.scaleTypeId) }
         val sequence = ExerciseNotes.sequence(spec, tuning, root)
-        val title = exercise?.title ?: "$root ${type?.name} · position ${args.position}"
+        val title = exercise?.title ?: "$root ${type?.name} · shape ${args.position}"
         val subtitle = when (spec) {
-            is ExerciseSpec.Pattern -> "Key of $root · up and down · ${sequence.size} notes"
-            is ExerciseSpec.Spider -> "Fingers ${spec.permutation.joinToString("-")} · ${sequence.size} notes"
+            is ExerciseSpec.Pattern -> "Key of $root · ${sequence.size} notes"
+            is ExerciseSpec.Spider -> "${sequence.size} notes"
             else -> ""
         }
         val tip = exercise?.tip?.takeIf { it.isNotBlank() } ?: "One finger per fret. Let each note ring until the next."
-        return PracticePlan(exercise, title, subtitle, tip, sequence, tuning.size, type, root, exercise?.notesPerBeat ?: 2)
+        return PracticePlan(exercise, title, subtitle, ExerciseText.whatToDo(spec, root), tip, sequence, tuning.size, type, root, exercise?.notesPerBeat ?: 2)
     }
 
     fun setTempo(bpm: Int) = _ui.update { it.copy(tempo = bpm.coerceIn(40, 200)) }

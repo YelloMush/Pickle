@@ -70,8 +70,8 @@ private data class Tab(val route: Any, val type: KClass<*>, val label: String, @
 
 private val TABS = listOf(
     Tab(TunerDestination, TunerDestination::class, "Tune", R.drawable.ic_tab_tune),
-    Tab(CoachDestination, CoachDestination::class, "Coach", R.drawable.ic_tab_coach),
-    Tab(ExploreDestination, ExploreDestination::class, "Explore", R.drawable.ic_tab_explore),
+    Tab(CoachDestination, CoachDestination::class, "Practice", R.drawable.ic_tab_coach),
+    Tab(ExploreDestination, ExploreDestination::class, "Learn", R.drawable.ic_tab_explore),
 )
 
 fun NavHostController.startExercise(exercise: Exercise, tempo: Int, root: NoteName?) {

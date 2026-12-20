@@ -5,6 +5,7 @@ import dev.yourname.tuner.theory.FingerExercises
 import dev.yourname.tuner.theory.FretNote
 import dev.yourname.tuner.theory.Fretboard
 import dev.yourname.tuner.theory.NoteName
+import dev.yourname.tuner.theory.PatternFamily
 import dev.yourname.tuner.theory.Progressions
 import dev.yourname.tuner.theory.ScaleTypes
 
@@ -68,7 +69,7 @@ object ExerciseNotes {
 object ExerciseCatalog {
     private fun spider(id: String, perm: List<Int>, fret: Int, diff: Int, pre: List<String>, tip: String) = Exercise(
         id = id,
-        title = "Finger drill ${perm.joinToString("-")} · fret $fret",
+        title = "Finger exercise ${perm.joinToString("-")} · fret $fret",
         category = SkillCategory.Technique,
         difficulty = diff,
         spec = ExerciseSpec.Spider(perm, fret),
@@ -85,7 +86,10 @@ object ExerciseCatalog {
         val type = ScaleTypes.byId(typeId)
         return Exercise(
             id = id,
-            title = "${type.name} · position $pos",
+            title = when (type.family) {
+                PatternFamily.Arpeggio -> "${type.name} arpeggio · shape $pos"
+                PatternFamily.Scale -> (if (type.name.endsWith("scale")) type.name else "${type.name} scale") + " · shape $pos"
+            },
             category = cat,
             difficulty = diff,
             spec = ExerciseSpec.Pattern(typeId, pos, root),
@@ -98,7 +102,7 @@ object ExerciseCatalog {
 
     private fun changes(a: String, b: String, target: Int, diff: Int, pre: List<String> = emptyList()) = Exercise(
         id = "changes_${a}_$b",
-        title = "Chord changes: $a ↔ $b",
+        title = "Chord switch: $a ↔ $b",
         category = SkillCategory.Chords,
         difficulty = diff,
         spec = ExerciseSpec.ChordChanges(a, b, target),
@@ -108,7 +112,7 @@ object ExerciseCatalog {
 
     private fun progression(id: String, key: String, diff: Int, pre: List<String>, tempo: Int) = Exercise(
         id = "prog_${id}_$key",
-        title = "${Progressions.byId(id).name} in $key",
+        title = "Strum along: " + Progressions.byId(id).realize(NoteName.parse(key)).joinToString(" – ") { it.name },
         category = SkillCategory.Chords,
         difficulty = diff,
         spec = ExerciseSpec.ProgressionPlay(id, key),
