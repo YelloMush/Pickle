@@ -8,6 +8,9 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import dev.yourname.tuner.TunerApp
 import dev.yourname.tuner.audio.MicrophoneException
+import dev.yourname.tuner.coach.Song
+import dev.yourname.tuner.coach.SongCatalog
+import dev.yourname.tuner.data.CoachRepository
 import dev.yourname.tuner.data.SettingsRepository
 import dev.yourname.tuner.data.TuningRepository
 import dev.yourname.tuner.domain.TunerEngine
@@ -26,6 +29,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 /** Settings that shape the display. Available even before the mic is granted. */
@@ -46,10 +50,16 @@ class TunerViewModel(
     private val engine: TunerEngine,
     private val settingsRepository: SettingsRepository,
     tuningRepository: TuningRepository,
+    private val coachRepository: CoachRepository,
 ) : ViewModel() {
 
     private val selectedMode = MutableStateFlow<TargetMode>(TargetMode.Auto)
     private val restarts = MutableStateFlow(0)
+
+    /** Strings that have locked in tune since the tuning was chosen, keyed by tuning id. */
+    private data class Tuned(val tuningId: String, val strings: Set<Int>)
+    private val tunedState = MutableStateFlow(Tuned("", emptySet()))
+    private val songDismissed = MutableStateFlow(false)
 
     val config: StateFlow<TunerConfig> = combine(
         settingsRepository.settings,
@@ -83,7 +93,10 @@ class TunerViewModel(
                 val session = TunerSession()
                 engine.results().collect { result ->
                     val c = config.value // latest settings, read per frame
-                    emit(AudioState.Running(session.update(result, c.tuning, c.mode, c.a4)))
+                    val snapshot = session.update(result, c.tuning, c.mode, c.a4)
+                    val reading = snapshot.reading
+                    if (snapshot.inTune && reading != null) markTuned(c.tuning.id, reading.stringIndex)
+                    emit(AudioState.Running(snapshot))
                 }
             }.catch { e ->
                 val reason = (e as? MicrophoneException)?.reason ?: MicrophoneException.Reason.InitFailed
@@ -91,6 +104,29 @@ class TunerViewModel(
             }
         }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(stopTimeoutMillis = 1_000), AudioState.Starting)
+
+    val tunedStrings: StateFlow<Set<Int>> = combine(tunedState, config) { t, c ->
+        if (t.tuningId == c.tuning.id) t.strings else emptySet()
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptySet())
+
+    /** Once every string has locked in tune: a song to learn in this tuning, matched to the coach's level. */
+    val songSuggestion: StateFlow<Song?> = combine(tunedStrings, config, coachRepository.state, songDismissed) { tuned, c, state, dismissed ->
+        if (dismissed || tuned.size < c.tuning.strings.size) return@combine null
+        val time = coachRepository.now()
+        val level = coachRepository.coach.profile(state, time).level
+        SongCatalog.suggest(state, c.tuning.id, level, time.epochDay)
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    private fun markTuned(tuningId: String, index: Int) {
+        tunedState.update { t ->
+            val base = if (t.tuningId == tuningId) t.strings else emptySet()
+            if (index in base) t else Tuned(tuningId, base + index)
+        }
+    }
+
+    fun onSongDismissed() {
+        songDismissed.value = true
+    }
 
     /** Tap a string: tune that string manually. Tap the selected string again to go back to auto. */
     fun onStringTapped(index: Int) {
@@ -103,6 +139,7 @@ class TunerViewModel(
 
     fun onTuningSelected(id: String) {
         selectedMode.value = TargetMode.Auto
+        songDismissed.value = false
         viewModelScope.launch { settingsRepository.setTuning(id) }
     }
 
@@ -114,7 +151,12 @@ class TunerViewModel(
         val Factory: ViewModelProvider.Factory = viewModelFactory {
             initializer {
                 val container = (this[APPLICATION_KEY] as TunerApp).container
-                TunerViewModel(container.tunerEngine, container.settingsRepository, container.tuningRepository)
+                TunerViewModel(
+                    container.tunerEngine,
+                    container.settingsRepository,
+                    container.tuningRepository,
+                    container.coachRepository,
+                )
             }
         }
     }
