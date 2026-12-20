@@ -1,6 +1,8 @@
 package dev.yourname.tuner.coach
 
 import dev.yourname.tuner.theory.Chord
+import dev.yourname.tuner.theory.ChordShapes
+import dev.yourname.tuner.theory.Degree
 import dev.yourname.tuner.theory.FingerExercises
 import dev.yourname.tuner.theory.FretNote
 import dev.yourname.tuner.theory.Fretboard
@@ -28,6 +30,22 @@ sealed interface ExerciseSpec {
 
     /** Play a progression along with the beat, then rate yourself. */
     data class ProgressionPlay(val progressionId: String, val key: String) : ExerciseSpec
+
+    /** Fret a chord and pluck it one string at a time, thickest to thinnest; checked by listening. */
+    data class ChordCheck(val chord: String) : ExerciseSpec
+
+    /**
+     * Strum a rhythm along with the click, then rate yourself. [pattern]: 8 eighth-note slots per bar,
+     * 'D' = down, 'U' = up, '-' = hand keeps moving but misses the strings. [chord] null = open strings.
+     */
+    data class Strum(val pattern: String, val chord: String?, val bars: Int = 8) : ExerciseSpec {
+        init {
+            require(pattern.length == 8 && pattern.all { it in "DU-" }) { "pattern must be 8 of D/U/-" }
+        }
+    }
+
+    /** Loop a fixed list of chords along with the click, then rate yourself. */
+    data class ChordLoop(val chords: List<String>, val beatsPerChord: Int = 4, val loops: Int = 2) : ExerciseSpec
 }
 
 data class Exercise(
@@ -44,7 +62,7 @@ data class Exercise(
     val notesPerBeat: Int = 2,
     val tip: String = "",
 ) {
-    val isListened: Boolean get() = spec is ExerciseSpec.Pattern || spec is ExerciseSpec.Spider
+    val isListened: Boolean get() = spec is ExerciseSpec.Pattern || spec is ExerciseSpec.Spider || spec is ExerciseSpec.ChordCheck
 }
 
 /** Notes for a listened exercise in a given tuning and key. */
@@ -58,8 +76,25 @@ object ExerciseNotes {
             position.practiceSequence()
         }
         is ExerciseSpec.Spider -> FingerExercises.spider(tuning, spec.permutation, spec.startFret)
+        is ExerciseSpec.ChordCheck -> chordNotes(Chord.parse(spec.chord), tuning)
         else -> emptyList()
     }
+
+    /** The fretted chord, one note per sounding string, thickest string first. */
+    fun chordNotes(chord: Chord, tuning: List<Int>): List<FretNote> {
+        val shape = ChordShapes.forChord(chord)
+        return shape.frets.mapIndexedNotNull { s, fret ->
+            if (fret == null || s >= tuning.size) return@mapIndexedNotNull null
+            val midi = tuning[s] + fret
+            val semis = Math.floorMod(midi - chord.root.pitchClass, 12)
+            FretNote(s, fret, midi, CHORD_DEGREES[semis], finger = shape.fingers[s])
+        }
+    }
+
+    private val CHORD_DEGREES: Map<Int, Degree> = mapOf(
+        0 to Degree(1, 0), 3 to Degree(3, 3), 4 to Degree(3, 4), 6 to Degree(5, 6), 7 to Degree(5, 7),
+        10 to Degree(7, 10), 11 to Degree(7, 11),
+    )
 }
 
 /**
@@ -181,7 +216,64 @@ object ExerciseCatalog {
         progression("I-V-vi-IV", "Bb", 7, listOf("changes_C_F"), 70),
     )
 
-    private val byId = ALL.associateBy { it.id }
+    /**
+     * Exercises used only by the beginner path ([LearningPath]). Kept out of [ALL] so they never
+     * show up in the open-ended plan or count toward the level, which is about the wider catalogue.
+     */
+    val PATH: List<Exercise> = buildList {
+        listOf("Em", "Am", "D", "A", "E", "G", "C", "Dm", "E7", "A7", "D7").forEach { add(chordCheck(it)) }
+        add(strum("strum_downs", "Steady down strums", "D-D-D-D-", chord = null, tempo = 60,
+            tip = "Move from the elbow, not the wrist. Brush all six strings with the pick, in time with the click."))
+        add(strum("strum_downs_em", "Down strums on Em", "D-D-D-D-", chord = "Em", tempo = 60,
+            tip = "Keep the Em shape pressed the whole time. Listen: does every string still ring?"))
+        add(strum("strum_du", "Down-up strumming", "DUDUDUDU", chord = "A", tempo = 60,
+            tip = "Down on the click, up between clicks. The up strum is lighter and only needs the thinner strings."))
+        add(strum("strum_campfire", "The campfire rhythm", "D-DU-UDU", chord = "G", tempo = 60,
+            tip = "Your hand never stops moving down-up. On the gaps it simply misses the strings."))
+        add(changes("A", "D", 30, 1))
+        add(changes("Am", "Dm", 30, 2))
+        add(loop("loop_em_am", listOf("Em", "Am"), tempo = 60))
+        add(loop("loop_a_d_e", listOf("A", "D", "E", "A"), tempo = 60))
+        add(loop("loop_g_c_d", listOf("G", "C", "D", "G"), tempo = 65))
+        add(loop("loop_g_d_em_c", listOf("G", "D", "Em", "C"), tempo = 70))
+        add(loop("loop_am_dm_e", listOf("Am", "Dm", "E", "Am"), tempo = 70))
+    }
+
+    private fun chordCheck(chord: String) = Exercise(
+        id = "check_$chord",
+        title = "Check your $chord chord",
+        category = SkillCategory.Chords,
+        difficulty = 1,
+        spec = ExerciseSpec.ChordCheck(chord),
+        startTempo = 50,
+        maxTempo = 50,
+        notesPerBeat = 1,
+        tip = "Press with your fingertips, just behind the metal fret. If a string sounds dull, that finger is touching it.",
+    )
+
+    private fun strum(id: String, title: String, pattern: String, chord: String?, tempo: Int, tip: String) = Exercise(
+        id = id,
+        title = title,
+        category = SkillCategory.Chords,
+        difficulty = 1,
+        spec = ExerciseSpec.Strum(pattern, chord),
+        startTempo = tempo,
+        maxTempo = 120,
+        tip = tip,
+    )
+
+    private fun loop(id: String, chords: List<String>, tempo: Int) = Exercise(
+        id = id,
+        title = "Play along: " + chords.joinToString(" – "),
+        category = SkillCategory.Chords,
+        difficulty = 1,
+        spec = ExerciseSpec.ChordLoop(chords),
+        startTempo = tempo,
+        maxTempo = 120,
+        tip = "Strum down once per click. Start moving to the next chord a moment early.",
+    )
+
+    private val byId = (ALL + PATH).associateBy { it.id }
 
     fun byId(id: String): Exercise? = byId[id]
 
@@ -189,6 +281,9 @@ object ExerciseCatalog {
     fun chordsOf(exercise: Exercise): List<Chord> = when (val spec = exercise.spec) {
         is ExerciseSpec.ChordChanges -> listOf(Chord.parse(spec.chordA), Chord.parse(spec.chordB))
         is ExerciseSpec.ProgressionPlay -> Progressions.byId(spec.progressionId).realize(NoteName.parse(spec.key))
+        is ExerciseSpec.ChordCheck -> listOf(Chord.parse(spec.chord))
+        is ExerciseSpec.ChordLoop -> spec.chords.map(Chord::parse)
+        is ExerciseSpec.Strum -> listOfNotNull(spec.chord?.let(Chord::parse))
         else -> emptyList()
     }
 }

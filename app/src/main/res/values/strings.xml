@@ -68,4 +68,7 @@
     <string name="string_label">String %d</string>
     <string name="note_down">Lower %s by a semitone</string>
     <string name="note_up">Raise %s by a semitone</string>
+    <string name="your_level">Your level and daily time</string>
+    <string name="your_level_hint">Answer the seven questions again to move your starting point or change your daily practice time. Your progress is kept.</string>
+    <string name="redo_level_check">Redo the level check</string>
 </resources>

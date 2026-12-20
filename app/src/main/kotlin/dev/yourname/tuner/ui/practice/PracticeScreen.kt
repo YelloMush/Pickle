@@ -183,7 +183,7 @@ private fun ReadyPanel(ui: PracticeUi, onStart: () -> Unit, onTempo: (Int) -> Un
             color = LocalTunerColors.current.off,
         )
     }
-    TempoControl(ui.tempo, onTempo)
+    if (ui.plan?.timed != false) TempoControl(ui.tempo, onTempo)
     Row(verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
             Text("Easy scoring", style = MaterialTheme.typography.titleSmall)
@@ -201,8 +201,13 @@ private fun ReadyPanel(ui: PracticeUi, onStart: () -> Unit, onTempo: (Int) -> Un
         Text("Start listening")
     }
     Text(
-        "1. Tap Start listening.  2. Play each note in order; the pink ring shows the next one.  " +
-            "3. Keep time with the flashing dots. Slow is fine.  4. It finishes by itself at the last note.",
+        if (ui.plan?.timed == false) {
+            "1. Press the chord shape.  2. Tap Start listening.  3. Pluck the ringed string, let it ring, then the next one.  " +
+                "4. If a note is wrong, adjust that finger and pluck again. It finishes by itself at the last string."
+        } else {
+            "1. Tap Start listening.  2. Play each note in order; the pink ring shows the next one.  " +
+                "3. Keep time with the flashing dots. Slow is fine.  4. It finishes by itself at the last note."
+        },
         style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
@@ -223,9 +228,12 @@ private fun ListeningPanel(ui: PracticeUi, onStop: () -> Unit) {
     val plan = ui.plan ?: return
     val colors = LocalTunerColors.current
     val next = plan.sequence.getOrNull(ui.index)
-    MetronomeDots(ui.beat)
+    if (plan.timed) MetronomeDots(ui.beat)
     LinearProgressIndicator(progress = { ui.index.toFloat() / plan.sequence.size }, modifier = Modifier.fillMaxWidth())
-    Text("${ui.index} of ${plan.sequence.size} notes · ${ExerciseText.speed(ui.tempo)}", style = MaterialTheme.typography.labelLarge)
+    Text(
+        if (plan.timed) "${ui.index} of ${plan.sequence.size} notes · ${ExerciseText.speed(ui.tempo)}" else "${ui.index} of ${plan.sequence.size} strings",
+        style = MaterialTheme.typography.labelLarge,
+    )
     next?.let {
         val stringNumber = plan.stringCount - it.string
         val where = if (it.fret == 0) "open (no finger)" else "fret ${it.fret} · finger ${it.finger}"

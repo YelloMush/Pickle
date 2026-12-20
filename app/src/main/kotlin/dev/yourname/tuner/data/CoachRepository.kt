@@ -7,6 +7,8 @@ import dev.yourname.tuner.coach.Coach
 import dev.yourname.tuner.coach.CoachState
 import dev.yourname.tuner.coach.CoachUpdate
 import dev.yourname.tuner.coach.Exercise
+import dev.yourname.tuner.coach.LearnerProfile
+import dev.yourname.tuner.coach.Placement
 import dev.yourname.tuner.coach.PracticeTime
 import dev.yourname.tuner.coach.SessionOutcome
 import kotlinx.coroutines.flow.Flow
@@ -56,6 +58,23 @@ class CoachRepository(
 
     suspend fun skip(exercise: Exercise) {
         store.updateData { coach.skip(it, exercise) }
+    }
+
+    /** Marks a read-type path lesson as done (exercise lessons complete from their scores). */
+    suspend fun completeLesson(lessonId: String) {
+        store.updateData { s ->
+            if (lessonId in s.lessonsDone) s else s.copy(lessonsDone = s.lessonsDone + (lessonId to clock().nowMs))
+        }
+    }
+
+    /** Saves level-check answers and places the learner on the path. */
+    suspend fun saveLevelCheck(profile: LearnerProfile) {
+        store.updateData { Placement.apply(it, profile, clock()) }
+    }
+
+    /** "Skip for now": no answers, start from the beginning. Can be redone from Settings. */
+    suspend fun skipLevelCheck() {
+        store.updateData { it.copy(onboarded = true) }
     }
 
     suspend fun reset() {

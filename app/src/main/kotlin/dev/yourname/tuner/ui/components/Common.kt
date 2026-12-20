@@ -47,7 +47,7 @@ enum class LabelMode(val title: String) { Fingers("Fingers"), Notes("Note names"
 /** Dot label for a pattern note: its spelled name, its degree (R, ♭3, 5…) or its finger. */
 fun patternLabel(mode: LabelMode, type: ScaleType?, root: NoteName?): (FretNote) -> String = { note ->
     when (mode) {
-        LabelMode.Fingers -> note.finger.toString()
+        LabelMode.Fingers -> if (note.fret == 0) "O" else note.finger.toString()
         LabelMode.Intervals -> note.degree?.let { if (it.semitones == 0) "R" else it.label } ?: ""
         LabelMode.Notes -> {
             val index = note.degree?.let { type?.degrees?.indexOf(it) } ?: -1

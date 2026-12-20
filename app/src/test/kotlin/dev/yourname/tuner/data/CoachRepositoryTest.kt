@@ -2,7 +2,11 @@ package dev.yourname.tuner.data
 
 import androidx.datastore.core.CorruptionException
 import androidx.datastore.core.DataStore
+import dev.yourname.tuner.coach.ChangeSkill
 import dev.yourname.tuner.coach.CoachState
+import dev.yourname.tuner.coach.Experience
+import dev.yourname.tuner.coach.GuitarType
+import dev.yourname.tuner.coach.LearnerProfile
 import dev.yourname.tuner.coach.ExerciseCatalog
 import dev.yourname.tuner.coach.PracticeTime
 import dev.yourname.tuner.coach.Rating
@@ -37,7 +41,10 @@ class CoachRepositoryTest {
         repo.record(exercise, SessionOutcome.ChordChanges(24))
         repo.record(ExerciseCatalog.byId("prog_I-IV-V-I_G")!!, SessionOutcome.SelfRated(Rating.Clean))
         repo.skip(ExerciseCatalog.byId("spider_1234_f5")!!)
+        repo.saveLevelCheck(LearnerProfile(Experience.Weeks, listOf("Em"), ChangeSkill.Slowly, guitar = GuitarType.Electric))
+        repo.completeLesson("tune")
         val state = repo.state.first()
+        assertTrue(state.onboarded && "tune" in state.lessonsDone && state.learner?.guitar == GuitarType.Electric)
 
         val bytes = ByteArrayOutputStream().also { CoachStateSerializer.writeTo(state, it) }.toByteArray()
         val back = CoachStateSerializer.readFrom(ByteArrayInputStream(bytes))

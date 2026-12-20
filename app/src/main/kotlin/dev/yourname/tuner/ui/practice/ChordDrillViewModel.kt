@@ -33,6 +33,9 @@ sealed interface DrillMode {
 
     /** Play along with a clicked beat; chords change every [beatsPerChord] beats. Self-rated. */
     data class Progression(val name: String, val chords: List<Chord>, val beatsPerChord: Int, val loops: Int) : DrillMode
+
+    /** Strum a rhythm for [bars] bars; [pattern] has 8 eighth-note slots per bar. Self-rated. */
+    data class Strum(val pattern: String, val chord: Chord?, val bars: Int) : DrillMode
 }
 
 enum class DrillPhase { Loading, Ready, Running, Report, Done }
@@ -43,7 +46,7 @@ data class DrillUi(
     val title: String = "",
     val mode: DrillMode? = null,
     val tempo: Int = 70,
-    /** Changes: seconds left. Progression: beat index, negative during the count-in. */
+    /** Changes: seconds left. Progression: beat index; Strum: eighth-note index. Negative during the count-in. */
     val secondsLeft: Int = 60,
     val beat: Int = -4,
     val count: Int = 0,
@@ -66,6 +69,10 @@ class ChordDrillViewModel(
             val mode = when (val spec = exercise?.spec) {
                 is ExerciseSpec.ChordChanges -> DrillMode.Changes(Chord.parse(spec.chordA), Chord.parse(spec.chordB), spec.targetPerMinute)
                 is ExerciseSpec.ProgressionPlay -> progression(spec.progressionId, NoteName.parse(spec.key))
+                is ExerciseSpec.ChordLoop -> DrillMode.Progression(
+                    spec.chords.joinToString(" – "), spec.chords.map(Chord::parse), spec.beatsPerChord, spec.loops,
+                )
+                is ExerciseSpec.Strum -> DrillMode.Strum(spec.pattern, spec.chord?.let(Chord::parse), spec.bars)
                 else -> progression(args.progressionId ?: "I-IV-V-I", NoteName.KEYS[args.keyPc.takeIf { it in 0..11 } ?: 7])
             }
             val tempo = when {
@@ -73,7 +80,7 @@ class ChordDrillViewModel(
                 exercise != null -> coach.state.first().skills[exercise.id]?.tempo ?: exercise.startTempo
                 else -> 70
             }
-            val title = exercise?.title ?: (mode as DrillMode.Progression).name
+            val title = exercise?.title ?: (mode as? DrillMode.Progression)?.name.orEmpty()
             _ui.value = DrillUi(phase = DrillPhase.Ready, exercise = exercise, title = title, mode = mode, tempo = tempo)
         }
     }
@@ -112,6 +119,17 @@ class ChordDrillViewModel(
                     }
                     _ui.update { it.copy(phase = DrillPhase.Report) }
                 }
+                is DrillMode.Strum -> {
+                    // Ticks on every eighth note; clicks only on the beats, louder on beat 1.
+                    clicksCreated = true
+                    _ui.update { it.copy(phase = DrillPhase.Running, beat = -COUNT_IN_EIGHTHS) }
+                    for (e in -COUNT_IN_EIGHTHS until mode.bars * 8) {
+                        _ui.update { it.copy(beat = e) }
+                        if (Math.floorMod(e, 2) == 0) clicks.click(accent = Math.floorMod(e, 8) == 0)
+                        delay(30_000L / _ui.value.tempo)
+                    }
+                    _ui.update { it.copy(phase = DrillPhase.Report) }
+                }
             }
         }
     }
@@ -120,6 +138,7 @@ class ChordDrillViewModel(
         job?.cancel()
         _ui.update { it.copy(phase = DrillPhase.Ready, beat = -4, secondsLeft = 60) }
     }
+
 
     fun setCount(n: Int) = _ui.update { it.copy(count = n.coerceIn(0, 120)) }
 
@@ -146,6 +165,8 @@ class ChordDrillViewModel(
     }
 
     companion object {
+        const val COUNT_IN_EIGHTHS = 8
+
         fun factory(args: ChordDrillDestination): ViewModelProvider.Factory = viewModelFactory {
             initializer {
                 ChordDrillViewModel(args, (this[APPLICATION_KEY] as TunerApp).container.coachRepository)

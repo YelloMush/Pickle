@@ -50,6 +50,7 @@ import kotlin.math.roundToInt
 fun SettingsRoute(
     onBack: () -> Unit,
     onAddTuning: () -> Unit,
+    onLevelCheck: () -> Unit = {},
     viewModel: SettingsViewModel = viewModel(factory = SettingsViewModel.Factory),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -67,6 +68,19 @@ fun SettingsRoute(
     ) { padding ->
         val current = state ?: return@Scaffold // first DataStore read takes a few ms
         LazyColumn(Modifier.padding(padding), contentPadding = PaddingValues(16.dp)) {
+            item { SectionTitle(R.string.your_level) }
+            item {
+                Text(
+                    stringResource(R.string.your_level_hint),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            item {
+                OutlinedButton(onClick = onLevelCheck, modifier = Modifier.padding(top = 8.dp)) { Text(stringResource(R.string.redo_level_check)) }
+            }
+            item { HorizontalDivider(Modifier.padding(vertical = 16.dp)) }
+
             item { SectionTitle(R.string.calibration) }
             item { A4Slider(current.settings.a4, viewModel::setA4) }
             item { HorizontalDivider(Modifier.padding(vertical = 16.dp)) }

@@ -17,6 +17,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 
 data class SettingsUiState(val settings: Settings, val tunings: List<Tuning>)
@@ -25,6 +26,7 @@ data class SettingsUiState(val settings: Settings, val tunings: List<Tuning>)
 class SettingsViewModel(
     private val settingsRepository: SettingsRepository,
     private val tuningRepository: TuningRepository,
+    private val writeScope: CoroutineScope,
 ) : ViewModel() {
 
     val state: StateFlow<SettingsUiState?> = combine(
@@ -50,15 +52,16 @@ class SettingsViewModel(
         settingsRepository.setTuning(tuning.id)
     }
 
+    /** Writes run in the app scope: leaving the screen right after a tap must not cancel the save. */
     private fun launch(block: suspend () -> Unit) {
-        viewModelScope.launch { block() }
+        writeScope.launch { block() }
     }
 
     companion object {
         val Factory: ViewModelProvider.Factory = viewModelFactory {
             initializer {
                 val container = (this[APPLICATION_KEY] as TunerApp).container
-                SettingsViewModel(container.settingsRepository, container.tuningRepository)
+                SettingsViewModel(container.settingsRepository, container.tuningRepository, container.appScope)
             }
         }
     }

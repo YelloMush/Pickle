@@ -63,7 +63,7 @@ object SongCatalog {
      * you've practised. Rotates daily among the best few so the suggestion stays fresh.
      */
     fun suggest(state: CoachState, tuningId: String, level: Int, epochDay: Long): Song? {
-        val known = ExerciseCatalog.ALL
+        val known = (ExerciseCatalog.ALL + ExerciseCatalog.PATH)
             .filter { (state.skills[it.id]?.mastery ?: 0.0) >= 0.5 }
             .flatMap { ExerciseCatalog.chordsOf(it) }
             .map { it.name }

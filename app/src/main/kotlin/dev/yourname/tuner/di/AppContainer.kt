@@ -15,6 +15,9 @@ import dev.yourname.tuner.data.CoachStateSerializer
 import dev.yourname.tuner.data.SettingsRepository
 import dev.yourname.tuner.data.TuningRepository
 import dev.yourname.tuner.domain.TunerEngine
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 
 /**
  * Manual dependency injection: every app-wide object is created here, once.
@@ -22,6 +25,12 @@ import dev.yourname.tuner.domain.TunerEngine
  */
 class AppContainer(context: Context) {
     private val appContext = context.applicationContext
+
+    /**
+     * For writes the user has already committed to (e.g. "save tuning", then the screen closes):
+     * they must outlive the ViewModel that started them, so they don't run in viewModelScope.
+     */
+    val appScope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
     // Exactly one DataStore per file in the process: two instances on one file would corrupt it.
     private val dataStore = PreferenceDataStoreFactory.create(

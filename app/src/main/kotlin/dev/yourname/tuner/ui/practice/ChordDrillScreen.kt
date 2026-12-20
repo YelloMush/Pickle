@@ -1,5 +1,6 @@
 package dev.yourname.tuner.ui.practice
 
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -63,7 +64,7 @@ fun ChordDrillRoute(
         containerColor = Color.Transparent,
         topBar = {
             TopAppBar(
-                title = { Text("Chord practice") },
+                title = { Text(if (ui.mode is DrillMode.Strum) "Strumming" else "Chord practice") },
                 navigationIcon = {
                     IconButton(onClick = onBack) { Icon(painterResource(R.drawable.ic_arrow_back), contentDescription = "Back") }
                 },
@@ -87,8 +88,11 @@ fun ChordDrillRoute(
             when (mode) {
                 is DrillMode.Changes -> ChangesBody(ui, mode, viewModel)
                 is DrillMode.Progression -> ProgressionBody(ui, mode, viewModel)
+                is DrillMode.Strum -> StrumBody(ui, mode, viewModel)
             }
-            if (ui.phase == DrillPhase.Ready) HowToRead("How to read a chord chart", CHORD_CHART_HELP)
+            if (ui.phase == DrillPhase.Ready && (mode !is DrillMode.Strum || mode.chord != null)) {
+                HowToRead("How to read a chord chart", CHORD_CHART_HELP)
+            }
             if (ui.phase == DrillPhase.Done) {
                 ui.update?.let { CoachUpdateCard(it) }
                     ?: Text("Free play-along: not recorded by the coach.", color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -180,16 +184,92 @@ private fun ProgressionBody(ui: DrillUi, mode: DrillMode.Progression, vm: ChordD
             StartButton("Start play-along", vm::start)
         }
         DrillPhase.Running -> OutlinedButton(onClick = vm::stop) { Text("Stop") }
-        DrillPhase.Report -> GlassCard(Modifier.fillMaxWidth()) {
-            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("How did it go?", style = MaterialTheme.typography.titleMedium)
-                Text("Be honest: the coach uses this to pick your next speed.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Rating.entries.forEach { rating ->
-                    OutlinedButton(onClick = { vm.submitRating(rating) }, modifier = Modifier.fillMaxWidth()) { Text(rating.label) }
+        DrillPhase.Report -> RatingCard(vm::submitRating)
+        else -> Unit
+    }
+}
+
+@Composable
+private fun RatingCard(onRate: (Rating) -> Unit) {
+    GlassCard(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text("How did it go?", style = MaterialTheme.typography.titleMedium)
+            Text("Be honest: the coach uses this to pick your next speed.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Rating.entries.forEach { rating ->
+                OutlinedButton(onClick = { onRate(rating) }, modifier = Modifier.fillMaxWidth()) { Text(rating.label) }
+            }
+        }
+    }
+}
+
+@Composable
+private fun StrumBody(ui: DrillUi, mode: DrillMode.Strum, vm: ChordDrillViewModel) {
+    val running = ui.phase == DrillPhase.Running
+    mode.chord?.let { BigChord(it, active = true, caption = "Hold") }
+        ?: Text("Open strings: no fingers needed", style = MaterialTheme.typography.titleMedium)
+    StrumPattern(mode.pattern, current = if (running && ui.beat >= 0) ui.beat % 8 else null)
+    if (running) {
+        Text(
+            if (ui.beat < 0) "Get ready… ${(-ui.beat + 1) / 2}" else "Bar ${ui.beat / 8 + 1} of ${mode.bars}",
+            style = MaterialTheme.typography.titleMedium,
+        )
+    }
+    when (ui.phase) {
+        DrillPhase.Ready -> {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                FilledTonalIconButton(onClick = { vm.setTempo(ui.tempo - 5) }) { Icon(painterResource(R.drawable.ic_remove), contentDescription = "Slower") }
+                Text(ExerciseText.speed(ui.tempo), style = MaterialTheme.typography.titleLarge)
+                FilledTonalIconButton(onClick = { vm.setTempo(ui.tempo + 5) }) { Icon(painterResource(R.drawable.ic_add), contentDescription = "Faster") }
+            }
+            Text(
+                "Count \"1 and 2 and 3 and 4 and\" with the clicks: the numbers land on the clicks, the \"and\"s fall between. " +
+                    "Your hand moves down on numbers and up on \"and\"s, all the time. A · means the hand still moves but misses the strings. " +
+                    "${mode.bars} bars, after 4 count-in clicks.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            StartButton("Start strumming", vm::start)
+        }
+        DrillPhase.Running -> OutlinedButton(onClick = vm::stop) { Text("Stop") }
+        DrillPhase.Report -> RatingCard(vm::submitRating)
+        else -> Unit
+    }
+}
+
+/** Eight slots, "1 & 2 & 3 & 4 &", each with ↓, ↑ or ·; [current] is highlighted while playing. */
+@Composable
+private fun StrumPattern(pattern: String, current: Int?) {
+    val colors = LocalTunerColors.current
+    GlassCard(Modifier.fillMaxWidth()) {
+        Row(Modifier.padding(vertical = 12.dp, horizontal = 8.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
+            pattern.forEachIndexed { i, c ->
+                val on = current == i
+                val tint by animateColorAsState(
+                    when {
+                        on -> colors.root
+                        c == '-' -> MaterialTheme.colorScheme.onSurface.copy(alpha = 0.3f)
+                        else -> MaterialTheme.colorScheme.onSurface
+                    },
+                    label = "slot",
+                )
+                Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.weight(1f)) {
+                    Text(
+                        when (c) {
+                            'D' -> "↓"
+                            'U' -> "↑"
+                            else -> "·"
+                        },
+                        fontSize = if (on) 34.sp else 28.sp,
+                        color = tint,
+                    )
+                    Text(
+                        if (i % 2 == 0) "${i / 2 + 1}" else "&",
+                        style = MaterialTheme.typography.labelLarge,
+                        color = if (on) colors.root else MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
                 }
             }
         }
-        else -> Unit
     }
 }
 
