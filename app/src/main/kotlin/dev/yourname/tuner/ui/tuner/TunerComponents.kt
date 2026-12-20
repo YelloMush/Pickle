@@ -161,13 +161,17 @@ fun StringChips(
                 // String numbers count from the high E (1) down to the low E (6).
                 val description = stringResource(R.string.string_chip_description, tuning.strings.size - index, NoteMath.noteName(midi))
                 val background by animateColorAsState(
-                    if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f),
+                    when {
+                        selected -> MaterialTheme.colorScheme.primary
+                        isTuned -> colors.pastel.mint
+                        else -> colors.glass
+                    },
                     label = "chip",
                 )
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Box(
                     Modifier
-                        .size(48.dp)
+                        .size(50.dp)
                         .clip(CircleShape)
                         .background(background)
                         .then(if (isTuned) Modifier.border(BorderStroke(3.dp, colors.inTune), CircleShape) else Modifier)
@@ -183,7 +187,11 @@ fun StringChips(
                     Text(
                         NoteMath.pitchClass(midi),
                         style = MaterialTheme.typography.titleMedium,
-                        color = if (selected) MaterialTheme.colorScheme.onPrimary else Color.Unspecified,
+                        color = when {
+                            selected -> MaterialTheme.colorScheme.onPrimary
+                            isTuned -> colors.ink
+                            else -> MaterialTheme.colorScheme.onSurface
+                        },
                     )
                 }
                 Text(

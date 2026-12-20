@@ -38,6 +38,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import dev.yourname.tuner.ui.components.BackButton
 import dev.yourname.tuner.R
 import dev.yourname.tuner.coach.Rating
 import dev.yourname.tuner.theory.Chord
@@ -66,7 +67,7 @@ fun ChordDrillRoute(
             TopAppBar(
                 title = { Text(if (ui.mode is DrillMode.Strum) "Strumming" else "Chord practice") },
                 navigationIcon = {
-                    IconButton(onClick = onBack) { Icon(painterResource(R.drawable.ic_arrow_back), contentDescription = "Back") }
+                    BackButton(onBack)
                 },
                 actions = { HelpButton() },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent),

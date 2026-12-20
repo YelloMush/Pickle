@@ -130,10 +130,14 @@ private val GLOSSARY = listOf(
 /** "?" button that opens the glossary. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun HelpButton() {
+fun HelpButton(round: Boolean = true) {
     var open by rememberSaveable { mutableStateOf(false) }
-    IconButton(onClick = { open = true }) {
-        Icon(painterResource(R.drawable.ic_help), contentDescription = "Guitar terms explained")
+    if (round) {
+        RoundIconButton(R.drawable.ic_help, "Guitar terms explained", onClick = { open = true }, modifier = Modifier.padding(end = 8.dp))
+    } else {
+        IconButton(onClick = { open = true }) {
+            Icon(painterResource(R.drawable.ic_help), contentDescription = "Guitar terms explained")
+        }
     }
     if (open) {
         ModalBottomSheet(onDismissRequest = { open = false }) {

@@ -58,6 +58,14 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.Role
+import dev.yourname.tuner.ui.components.RoundIconButton
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -106,40 +114,44 @@ fun TunerRoute(onOpenSettings: () -> Unit, viewModel: TunerViewModel = viewModel
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun TunerTopBar(config: TunerConfig, onTuningSelected: (String) -> Unit, onOpenSettings: () -> Unit) {
     var menuOpen by remember { mutableStateOf(false) }
-    TopAppBar(
-        title = {
-            Box {
-                TextButton(onClick = { menuOpen = true }) {
-                    Column {
-                        Text(stringResource(R.string.tuning_label), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        Text(config.tuning.name, style = MaterialTheme.typography.titleLarge)
-                    }
-                    Icon(painterResource(R.drawable.ic_expand), contentDescription = stringResource(R.string.choose_tuning))
+    val colors = LocalTunerColors.current
+    Row(
+        Modifier.fillMaxWidth().statusBarsPadding().padding(start = 16.dp, end = 8.dp, top = 8.dp, bottom = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(Modifier.weight(1f)) {
+            // Tuning picker as a yellow pill: tap to open the list.
+            Row(
+                Modifier.clip(CircleShape)
+                    .background(colors.pastel.yellow)
+                    .clickable(role = Role.Button, onClickLabel = stringResource(R.string.choose_tuning)) { menuOpen = true }
+                    .padding(start = 18.dp, end = 12.dp, top = 8.dp, bottom = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column {
+                    Text(stringResource(R.string.tuning_label), style = MaterialTheme.typography.labelSmall, color = colors.ink.copy(alpha = 0.68f))
+                    Text(config.tuning.name, style = MaterialTheme.typography.titleMedium, color = colors.ink)
                 }
-                DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
-                    config.tunings.forEach { tuning ->
-                        DropdownMenuItem(
-                            text = { Text("${tuning.name}  ·  ${tuning.strings.joinToString(" ") { NoteMath.pitchClass(it) }}") },
-                            onClick = {
-                                menuOpen = false
-                                onTuningSelected(tuning.id)
-                            },
-                        )
-                    }
+                Spacer(Modifier.width(6.dp))
+                Icon(painterResource(R.drawable.ic_expand), contentDescription = stringResource(R.string.choose_tuning), tint = colors.ink)
+            }
+            DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                config.tunings.forEach { tuning ->
+                    DropdownMenuItem(
+                        text = { Text("${tuning.name}  ·  ${tuning.strings.joinToString(" ") { NoteMath.pitchClass(it) }}") },
+                        onClick = {
+                            menuOpen = false
+                            onTuningSelected(tuning.id)
+                        },
+                    )
                 }
             }
-        },
-        actions = {
-            IconButton(onClick = onOpenSettings) {
-                Icon(painterResource(R.drawable.ic_settings), contentDescription = stringResource(R.string.settings))
-            }
-        },
-        colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent),
-    )
+        }
+        RoundIconButton(R.drawable.ic_settings, stringResource(R.string.settings), onOpenSettings, Modifier.padding(end = 8.dp))
+    }
 }
 
 @Composable
@@ -166,7 +178,7 @@ fun TunerContent(
             // Top group (gauge + instruction) and bottom group (song, strings, mic) are pushed apart on
             // tall screens and scroll on short ones; the gauge scales with the available height.
             BoxWithConstraints(modifier.fillMaxSize()) {
-                val gaugeWidth = minOf(maxWidth - 40.dp, maxHeight * 0.55f)
+                val gaugeWidth = minOf(maxWidth - 72.dp, maxHeight * 0.5f)
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -176,7 +188,11 @@ fun TunerContent(
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.SpaceBetween,
                 ) {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    // Gauge + reading sit on one paper card; the gauge keeps its red → amber → green meaning.
+                    Column(
+                        Modifier.fillMaxWidth().clip(RoundedCornerShape(32.dp)).background(LocalTunerColors.current.glass).padding(vertical = 18.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                    ) {
                         ArcGauge(
                             cents = snapshot.reading?.cents,
                             active = snapshot.isLive,

@@ -31,6 +31,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import dev.yourname.tuner.ui.components.BackButton
 import dev.yourname.tuner.R
 import dev.yourname.tuner.dsp.NoteMath
 import dev.yourname.tuner.dsp.Tunings
@@ -51,9 +52,7 @@ fun TuningEditorRoute(onDone: () -> Unit, viewModel: SettingsViewModel = viewMod
             TopAppBar(
                 title = { Text(stringResource(R.string.new_tuning)) },
                 navigationIcon = {
-                    IconButton(onClick = onDone) {
-                        Icon(painterResource(R.drawable.ic_arrow_back), contentDescription = stringResource(R.string.back))
-                    }
+                    BackButton(onDone, stringResource(R.string.back))
                 },
                 actions = {
                     TextButton(

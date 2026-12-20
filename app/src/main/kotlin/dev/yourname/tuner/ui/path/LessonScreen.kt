@@ -1,6 +1,17 @@
 package dev.yourname.tuner.ui.path
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.semantics.Role
+import dev.yourname.tuner.ui.components.BackButton
+import dev.yourname.tuner.ui.coach.InkButton
+import dev.yourname.tuner.ui.components.DisplayTitle
+import dev.yourname.tuner.ui.components.FlowerBadge
+import dev.yourname.tuner.ui.components.PastelCard
+import dev.yourname.tuner.ui.components.inkMuted
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -104,7 +115,7 @@ fun LessonRoute(
                     )
                 },
                 navigationIcon = {
-                    IconButton(onClick = onBack) { Icon(painterResource(R.drawable.ic_arrow_back), contentDescription = "Back") }
+                    BackButton(onBack)
                 },
                 actions = { HelpButton() },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent),
@@ -119,23 +130,36 @@ fun LessonRoute(
             Modifier.padding(padding).fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Text(lesson.title, style = MaterialTheme.typography.headlineSmall, modifier = Modifier.semantics { heading() })
+            Text(lesson.title, style = MaterialTheme.typography.headlineMedium, modifier = Modifier.semantics { heading() })
             Text(lesson.summary, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
 
             val chord = lesson.chord?.let(Chord::parse)
             if (chord != null) {
                 val shape = ChordShapes.forChord(chord)
-                GlassCard(Modifier.fillMaxWidth()) {
-                    Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-                        ChordDiagram(shape, Modifier.size(width = 130.dp, height = 165.dp), highlight = true, description = "${chord.name} chord chart")
-                        Spacer(Modifier.width(16.dp))
-                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            Text(chord.name, style = MaterialTheme.typography.displaySmall, color = LocalTunerColors.current.root)
-                            if (lesson.kind == LessonKind.ChordLearn) {
-                                Text("Where your fingers go", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
-                                fingerSteps(shape).forEach { Text(it, style = MaterialTheme.typography.bodySmall) }
+                PastelCard(LocalTunerColors.current.pastel.mint, Modifier.fillMaxWidth()) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Box(
+                            Modifier.clip(RoundedCornerShape(22.dp)).background(Color.White).padding(10.dp),
+                        ) {
+                            CompositionLocalProvider(LocalContentColor provides LocalTunerColors.current.ink) {
+                                ChordDiagram(shape, Modifier.size(width = 112.dp, height = 144.dp), highlight = true, description = "${chord.name} chord chart")
                             }
                         }
+                        Spacer(Modifier.width(16.dp))
+                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Text(chord.name, style = MaterialTheme.typography.displayMedium)
+                            Text(
+                                if (lesson.kind == LessonKind.ChordLearn) "Chord to learn" else "Example chart",
+                                style = MaterialTheme.typography.labelLarge,
+                                color = inkMuted(),
+                            )
+                        }
+                    }
+                    if (lesson.kind == LessonKind.ChordLearn) {
+                        Spacer(Modifier.height(12.dp))
+                        Text("Where your fingers go", style = MaterialTheme.typography.titleSmall)
+                        Spacer(Modifier.height(4.dp))
+                        fingerSteps(shape).forEach { Text(it, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(vertical = 1.dp)) }
                     }
                 }
             }
@@ -186,15 +210,16 @@ fun LessonRoute(
 
 @Composable
 private fun StepCard(title: String, steps: List<String>) {
+    val colors = LocalTunerColors.current
     GlassCard(Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text(title, style = MaterialTheme.typography.titleMedium)
+        Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Text(title, style = MaterialTheme.typography.titleLarge)
             steps.forEachIndexed { i, step ->
                 Row(verticalAlignment = Alignment.Top) {
                     Box(
-                        Modifier.size(26.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primary.copy(alpha = 0.18f)),
+                        Modifier.size(28.dp).clip(CircleShape).background(colors.pastel.cycle(i)),
                         contentAlignment = Alignment.Center,
-                    ) { Text("${i + 1}", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary) }
+                    ) { Text("${i + 1}", style = MaterialTheme.typography.labelLarge, color = colors.ink) }
                     Spacer(Modifier.width(12.dp))
                     Text(step, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
                 }
@@ -206,14 +231,15 @@ private fun StepCard(title: String, steps: List<String>) {
 @Composable
 private fun DonePanel(next: Lesson?, onOpenLesson: (Lesson) -> Unit, onBack: () -> Unit) {
     val colors = LocalTunerColors.current
-    GlassCard(Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            Text("Lesson complete ✓", style = MaterialTheme.typography.titleLarge, color = colors.inTune)
+    PastelCard(colors.pastel.sage, Modifier.fillMaxWidth(), padding = 20.dp) {
+        Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            FlowerBadge("✓", Color.White.copy(alpha = 0.75f), size = 64.dp)
+            Text("Lesson complete", style = MaterialTheme.typography.headlineSmall)
             if (next != null) {
                 Text("Next up: ${next.title}", style = MaterialTheme.typography.bodyLarge, textAlign = TextAlign.Center)
-                Button(onClick = { onOpenLesson(next) }, modifier = Modifier.fillMaxWidth()) { Text("Next lesson") }
+                InkButton("Next lesson", { onOpenLesson(next) }, Modifier.fillMaxWidth().height(52.dp), onPastel = true)
             }
-            OutlinedButton(onClick = onBack, modifier = Modifier.fillMaxWidth()) { Text("Back") }
+            TextButton(onClick = onBack) { Text("Back", color = colors.ink) }
         }
     }
 }
@@ -236,7 +262,7 @@ fun PathRoute(
             TopAppBar(
                 title = { Text("Your path") },
                 navigationIcon = {
-                    IconButton(onClick = onBack) { Icon(painterResource(R.drawable.ic_arrow_back), contentDescription = "Back") }
+                    BackButton(onBack)
                 },
                 actions = { HelpButton() },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent),
@@ -254,12 +280,14 @@ fun PathRoute(
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             item {
-                Text(
-                    "Six stages, from your first strum to your first blues. Each stage opens when the one before is done. " +
-                        "You can always go back to an earlier lesson.",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    DisplayTitle("Six stages", "first strum to first blues")
+                    Text(
+                        "Each stage opens when the one before is done. You can always go back to an earlier lesson.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
             }
             items(LearningPath.STAGES, key = { it.number }) { stage ->
                 StageCard(stage, progress, onOpenLesson)
@@ -268,26 +296,38 @@ fun PathRoute(
     }
 }
 
+/** Stage colour: each stage keeps the same pastel everywhere. */
+@Composable
+fun stageColor(number: Int): Color = LocalTunerColors.current.pastel.cycle(number)
+
 /** One stage with its lessons and their status; tapping an open lesson opens it. */
 @Composable
 fun StageCard(stage: Stage, progress: PathProgress, onOpenLesson: (Lesson) -> Unit, modifier: Modifier = Modifier) {
-    val colors = LocalTunerColors.current
     val done = progress.stageDone(stage)
     val locked = stage.lessons.all { progress.status(it) == LessonStatus.Locked }
-    GlassCard(modifier.fillMaxWidth().alpha(if (locked) 0.55f else 1f)) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Pill("Stage ${stage.number}", if (done == stage.lessons.size) colors.inTune else colors.root)
-                Spacer(Modifier.weight(1f))
+    PastelCard(stageColor(stage.number), modifier.fillMaxWidth().alpha(if (locked) 0.6f else 1f), padding = 18.dp) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            FlowerBadge("${stage.number}", Color.White.copy(alpha = 0.7f), size = 56.dp)
+            Spacer(Modifier.width(14.dp))
+            Column(Modifier.weight(1f)) {
                 Text(
-                    if (locked) "Locked" else "$done of ${stage.lessons.size} done",
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    if (locked) "Stage ${stage.number} · locked" else "Stage ${stage.number} · $done of ${stage.lessons.size} done",
+                    style = MaterialTheme.typography.labelLarge,
+                    color = inkMuted(),
                 )
+                Text(stage.title, style = MaterialTheme.typography.titleLarge)
             }
-            Text(stage.title, style = MaterialTheme.typography.titleLarge)
-            Text(stage.goal, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            GradientBar(done.toFloat() / stage.lessons.size, height = 6)
+        }
+        Spacer(Modifier.height(8.dp))
+        Text(stage.goal, style = MaterialTheme.typography.bodyMedium, color = inkMuted())
+        Spacer(Modifier.height(10.dp))
+        Box(Modifier.fillMaxWidth().height(8.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.55f))) {
+            Box(Modifier.fillMaxWidth(done.toFloat() / stage.lessons.size).height(8.dp).clip(CircleShape).background(LocalTunerColors.current.ink))
+        }
+        Spacer(Modifier.height(10.dp))
+        Column(
+            Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(Color.White.copy(alpha = 0.5f)).padding(vertical = 4.dp),
+        ) {
             stage.lessons.forEach { lesson -> LessonRow(lesson, progress.status(lesson), onOpenLesson) }
         }
     }
@@ -295,30 +335,41 @@ fun StageCard(stage: Stage, progress: PathProgress, onOpenLesson: (Lesson) -> Un
 
 @Composable
 private fun LessonRow(lesson: Lesson, status: LessonStatus, onOpen: (Lesson) -> Unit) {
-    val colors = LocalTunerColors.current
-    val (mark, tint) = when (status) {
-        LessonStatus.Done -> "✓" to colors.inTune
-        LessonStatus.Next -> "▶" to colors.root
-        LessonStatus.Open -> "○" to MaterialTheme.colorScheme.onSurfaceVariant
-        LessonStatus.Locked -> "🔒" to MaterialTheme.colorScheme.onSurfaceVariant
-    }
+    val ink = LocalTunerColors.current.ink
     Row(
-        Modifier.fillMaxWidth().clip(MaterialTheme.shapes.medium)
-            .clickable(enabled = status != LessonStatus.Locked) { onOpen(lesson) }
-            .padding(vertical = 8.dp, horizontal = 4.dp),
+        Modifier.fillMaxWidth()
+            .clickable(enabled = status != LessonStatus.Locked, role = Role.Button) { onOpen(lesson) }
+            .padding(vertical = 9.dp, horizontal = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(mark, color = tint, style = MaterialTheme.typography.titleMedium, modifier = Modifier.width(28.dp))
+        Box(
+            Modifier.size(26.dp).clip(CircleShape).background(
+                when (status) {
+                    LessonStatus.Done -> ink
+                    LessonStatus.Next -> LocalTunerColors.current.root
+                    else -> Color.White.copy(alpha = 0.8f)
+                },
+            ),
+            contentAlignment = Alignment.Center,
+        ) {
+            when (status) {
+                LessonStatus.Done -> Text("✓", color = Color.White, style = MaterialTheme.typography.labelLarge)
+                LessonStatus.Next -> Text("▶", color = Color.White, style = MaterialTheme.typography.labelSmall)
+                LessonStatus.Locked -> Icon(painterResource(R.drawable.ic_lock), contentDescription = "Locked", tint = ink.copy(alpha = 0.5f), modifier = Modifier.size(14.dp))
+                LessonStatus.Open -> Unit
+            }
+        }
+        Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
             Text(
                 lesson.title,
-                style = MaterialTheme.typography.bodyLarge,
-                color = if (status == LessonStatus.Next) colors.root else MaterialTheme.colorScheme.onSurface,
+                style = if (status == LessonStatus.Next) MaterialTheme.typography.titleSmall else MaterialTheme.typography.bodyLarge,
+                color = if (status == LessonStatus.Locked) ink.copy(alpha = 0.55f) else ink,
             )
             if (status == LessonStatus.Next) {
-                Text(lesson.summary, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(lesson.summary, style = MaterialTheme.typography.bodySmall, color = inkMuted())
             }
         }
-        Text("${lesson.minutes} min", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text("${lesson.minutes} min", style = MaterialTheme.typography.labelMedium, color = inkMuted())
     }
 }
