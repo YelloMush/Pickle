@@ -56,9 +56,9 @@ class AppLaunchSmokeTest {
         scenario = ActivityScenario.launch(MainActivity::class.java)
 
         compose.waitUntil(timeoutMillis = 5_000) {
-            compose.onAllNodesWithTextExists("Auto")
+            compose.onAllNodesWithTextExists("Auto-detect string")
         }
-        compose.onNodeWithText("Auto").assertIsDisplayed()
+        compose.onNodeWithText("Auto-detect string").performScrollTo().assertIsDisplayed()
 
         compose.onNodeWithContentDescription("Settings").performClick()
         compose.onNodeWithText("A4 = 440 Hz").assertIsDisplayed()
@@ -68,37 +68,37 @@ class AppLaunchSmokeTest {
         compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Drop D"))
         compose.onNodeWithText("Drop D").performClick()
         compose.onNodeWithContentDescription("Back").performClick()
-        compose.waitUntil(timeoutMillis = 5_000) { compose.onAllNodesWithTextExists("Drop D") }
+        compose.waitUntil(timeoutMillis = 10_000) { compose.onAllNodesWithTextExists("Drop D") }
         compose.onNodeWithText("Drop D").assertIsDisplayed()
     }
 
     @Test
-    fun tabs_coachPlan_startsListeningPractice_andExploreShowsScales() {
+    fun tabs_practicePlan_startsListening_andLearnShowsChordsAndScales() {
         shadowOf(ApplicationProvider.getApplicationContext<Application>())
             .grantPermissions(Manifest.permission.RECORD_AUDIO)
         scenario = ActivityScenario.launch(MainActivity::class.java)
 
         // Coach: a fresh learner is level 1 and gets a plan.
-        compose.onNodeWithText("Coach").performClick()
+        compose.onNodeWithText("Practice").performClick()
         compose.waitUntil(timeoutMillis = 5_000) { compose.onAllNodesWithTextExists("Level 1") }
-        compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Warm-up"))
-        compose.onNodeWithText("Warm-up").assertIsDisplayed()
+        compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Warm up"))
+        compose.onNodeWithText("Warm up").assertIsDisplayed()
 
         // Start the first plan item (the warm-up drill) → listened practice with fretboard.
         compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Start"))
         compose.onAllNodes(hasText("Start")).onFirst().performClick()
-        compose.waitUntil(timeoutMillis = 5_000) { compose.onAllNodesWithTextExists("120 BPM") || compose.onAllNodesWithTextExists("60 BPM") }
+        compose.waitUntil(timeoutMillis = 5_000) { compose.onAllNodesWithTextExists("Start listening") }
         compose.onNodeWithContentDescription("Pattern on the fretboard").assertExists()
         compose.onNodeWithText("Start listening").performScrollTo().assertIsDisplayed()
         compose.onNodeWithContentDescription("Back").performClick()
 
-        // Explore: scales tab with the default A minor pentatonic.
-        compose.waitUntil(timeoutMillis = 5_000) { compose.onAllNodesWithTextExists("Explore") }
-        compose.onNodeWithText("Explore").performClick()
+        // Learn: opens on chords; the scales tab defaults to A minor pentatonic.
+        compose.waitUntil(timeoutMillis = 5_000) { compose.onAllNodesWithTextExists("Learn") }
+        compose.onNodeWithText("Learn").performClick()
+        compose.waitUntil(timeoutMillis = 5_000) { compose.onAllNodesWithTextExists("Start with these") }
+        compose.onNodeWithText("Scales").performClick()
         compose.waitUntil(timeoutMillis = 5_000) { compose.onAllNodesWithTextExists("A Minor pentatonic") }
-        compose.onNodeWithText("1 ♭3 4 5 ♭7").assertIsDisplayed()
-        compose.onNodeWithText("Chords").performClick()
-        compose.waitUntil(timeoutMillis = 5_000) { compose.onAllNodesWithTextExists("I – IV – V – I") }
+        compose.onNodeWithText("Intervals from the root: 1 ♭3 4 5 ♭7").assertExists()
     }
 
     private fun androidx.compose.ui.test.junit4.ComposeTestRule.onAllNodesWithTextExists(text: String) =

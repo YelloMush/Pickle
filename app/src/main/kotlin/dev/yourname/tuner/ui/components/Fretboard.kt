@@ -62,13 +62,15 @@ fun Fretboard(
         val firstCol = maxOf(fromFret, 1)
         val cols = (toFret - firstCol + 1).coerceAtLeast(1)
         val numbersH = 18.sp.toPx()
+        // Left column: string numbers (1 = thinnest, at the top).
+        val labelW = 16.sp.toPx()
         val openW = if (fromFret == 0) size.width * 0.07f else 0f
-        val cellW = (size.width - openW) / cols
+        val cellW = (size.width - labelW - openW) / cols
         val top = 12.sp.toPx()
         val boardH = size.height - numbersH - top
         val dy = boardH / stringCount
         fun y(s: Int) = top + dy * (stringCount - 1 - s + 0.5f)
-        fun x(f: Int) = if (f == 0) openW / 2 else openW + (f - firstCol + 0.5f) * cellW
+        fun x(f: Int) = labelW + if (f == 0) openW / 2 else openW + (f - firstCol + 0.5f) * cellW
         val boardTop = y(stringCount - 1) - dy * 0.2f
         val boardBottom = y(0) + dy * 0.2f
 
@@ -85,7 +87,7 @@ fun Fretboard(
         }
         // Frets; the nut is thick.
         for (k in 0..cols) {
-            val fx = openW + k * cellW
+            val fx = labelW + openW + k * cellW
             val nut = k == 0 && firstCol == 1
             drawLine(
                 line.copy(alpha = if (nut) 0.9f else 0.35f),
@@ -97,13 +99,16 @@ fun Fretboard(
         for (s in 0 until stringCount) {
             drawLine(
                 line.copy(alpha = 0.55f),
-                Offset(if (fromFret == 0) 0f else openW, y(s)), Offset(size.width, y(s)),
+                Offset(labelW + if (fromFret == 0) 0f else openW, y(s)), Offset(size.width, y(s)),
                 strokeWidth = (0.8f + (stringCount - s) * 0.25f) * density,
             )
         }
+        for (s in 0 until stringCount) {
+            drawCentered(measurer, "${stringCount - s}", Offset(labelW / 2, y(s)), line.copy(alpha = 0.8f), 10f)
+        }
         // Fret numbers.
         for (f in firstCol..toFret) {
-            if (f % 12 in setOf(0, 3, 5, 7, 9) || f == firstCol) {
+            if (cellW > 28.sp.toPx() || f % 12 in setOf(0, 3, 5, 7, 9) || f == firstCol) {
                 drawCentered(measurer, f.toString(), Offset(x(f), size.height - numbersH / 2), line, 11f)
             }
         }

@@ -42,7 +42,7 @@ import dev.yourname.tuner.ui.theme.GlassCard
 import dev.yourname.tuner.ui.theme.LocalTunerColors
 import kotlin.math.roundToInt
 
-enum class LabelMode(val title: String) { Notes("Notes"), Intervals("Intervals"), Fingers("Fingers") }
+enum class LabelMode(val title: String) { Fingers("Fingers"), Notes("Note names"), Intervals("Intervals") }
 
 /** Dot label for a pattern note: its spelled name, its degree (R, ♭3, 5…) or its finger. */
 fun patternLabel(mode: LabelMode, type: ScaleType?, root: NoteName?): (FretNote) -> String = { note ->
@@ -122,7 +122,7 @@ fun GradientBar(progress: Float, modifier: Modifier = Modifier, height: Int = 8)
 fun DegreeLegend(modifier: Modifier = Modifier) {
     val c = LocalTunerColors.current
     Row(modifier, horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
-        listOf("Root" to c.root, "3rd" to c.third, "5th" to c.fifth, "7th" to c.seventh, "Other" to c.other).forEach { (name, color) ->
+        listOf("Root (home)" to c.root, "3rd" to c.third, "5th" to c.fifth, "7th" to c.seventh, "Other" to c.other).forEach { (name, color) ->
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.size(10.dp).clip(CircleShape).background(color))
                 Spacer(Modifier.width(4.dp))
@@ -138,18 +138,29 @@ fun CoachUpdateCard(update: CoachUpdate, modifier: Modifier = Modifier) {
     val colors = LocalTunerColors.current
     GlassCard(modifier.fillMaxWidth()) {
         Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text("Score ${(update.score * 100).roundToInt()} %", style = MaterialTheme.typography.headlineMedium)
-            Text("Mastery ${pct(update.masteryBefore)} → ${pct(update.masteryAfter)}", style = MaterialTheme.typography.titleMedium)
+            val score = (update.score * 100).roundToInt()
+            Text(
+                when {
+                    update.score >= 0.9 -> "Excellent! $score %"
+                    update.score >= 0.7 -> "Good job: $score %"
+                    else -> "Keep at it: $score %"
+                },
+                style = MaterialTheme.typography.headlineMedium,
+            )
+            Text(
+                "How well you know it: ${pct(update.masteryBefore)} → ${pct(update.masteryAfter)} (${ExerciseText.progress(update.masteryAfter)})",
+                style = MaterialTheme.typography.titleMedium,
+            )
             LinearProgressIndicator(progress = { update.masteryAfter.toFloat() }, modifier = Modifier.fillMaxWidth())
             val tempoText = when {
-                update.tempoAfter > update.tempoBefore -> "Tempo up: ${update.tempoBefore} → ${update.tempoAfter} BPM"
-                update.tempoAfter < update.tempoBefore -> "Tempo eased: ${update.tempoBefore} → ${update.tempoAfter} BPM"
-                else -> "Tempo stays at ${update.tempoAfter} BPM"
+                update.tempoAfter > update.tempoBefore -> "Ready for faster: next time ${ExerciseText.speed(update.tempoAfter)}"
+                update.tempoAfter < update.tempoBefore -> "Next time a bit slower: ${ExerciseText.speed(update.tempoAfter)}. Slow and clean beats fast and messy."
+                else -> "Next time same speed: ${ExerciseText.speed(update.tempoAfter)}"
             }
             Text(tempoText, style = MaterialTheme.typography.bodyLarge)
             val days = update.nextReviewInDays
             Text(
-                if (days < 1) "Review again later today" else "Next review in ${days.roundToInt()} day${if (days.roundToInt() == 1) "" else "s"}",
+                if (days < 1) "The coach will bring this back later today" else "The coach will bring this back in ${days.roundToInt()} day${if (days.roundToInt() == 1) "" else "s"}, before you forget it",
                 style = MaterialTheme.typography.bodyLarge,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -157,7 +168,7 @@ fun CoachUpdateCard(update: CoachUpdate, modifier: Modifier = Modifier) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(painterResource(R.drawable.ic_check), contentDescription = null, tint = colors.inTune)
                     Spacer(Modifier.width(6.dp))
-                    Text("Unlocked: " + update.unlocked.joinToString { it.title }, color = colors.inTune, style = MaterialTheme.typography.titleSmall)
+                    Text("New exercise unlocked: " + update.unlocked.joinToString { it.title }, color = colors.inTune, style = MaterialTheme.typography.titleSmall)
                 }
             }
         }

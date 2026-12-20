@@ -97,8 +97,8 @@ class ScreenshotTest {
     fun screens() {
         scenario = ActivityScenario.launch(MainActivity::class.java)
         compose.waitForIdle()
-        compose.onNodeWithText("Coach").performClick()
-        compose.waitUntil(5_000) { compose.exists("Today's plan") }
+        compose.onNodeWithText("Practice").performClick()
+        compose.waitUntil(5_000) { compose.exists("Today's practice") }
         shoot("2-coach")
         compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Song to learn"))
         shoot("3-coach-plan")
@@ -111,20 +111,19 @@ class ScreenshotTest {
         shoot("4-practice")
         scenario?.onActivity { it.onBackPressedDispatcher.onBackPressed() }
 
-        compose.waitUntil(5_000) { compose.exists("Explore") }
-        compose.onNodeWithText("Explore").performClick()
+        compose.waitUntil(5_000) { compose.exists("Learn") }
+        compose.onNodeWithText("Learn").performClick()
+        compose.waitUntil(5_000) { compose.exists("Start with these") }
+        shoot("6-learn-chords")
+        compose.onNodeWithText("Scales").performClick()
         compose.waitUntil(5_000) { compose.exists("A Minor pentatonic") }
-        shoot("5-explore-scales")
+        shoot("5-learn-scales")
         compose.onNode(hasScrollToNodeAction() and SemanticsMatcher.keyIsDefined(SemanticsProperties.VerticalScrollAxisRange))
-            .performScrollToNode(hasText("Practise this position"))
-        compose.onNodeWithText("Practise this position").performClick()
+            .performScrollToNode(hasText("Practise this shape (the app listens)"))
+        shoot("5b-learn-scales-neck")
+        compose.onNodeWithText("Practise this shape (the app listens)").performClick()
         compose.waitUntil(5_000) { compose.exists("Start listening") }
         shoot("7-practice-scale")
-        scenario?.onActivity { it.onBackPressedDispatcher.onBackPressed() }
-        compose.waitUntil(5_000) { compose.exists("Chords") }
-        compose.onNodeWithText("Chords").performClick()
-        compose.waitUntil(5_000) { compose.exists("I – IV – V – I") }
-        shoot("6-explore-chords")
     }
 
     /** The tuner needs live audio, so render its content with a fixed reading. */

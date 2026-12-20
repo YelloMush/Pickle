@@ -42,7 +42,11 @@ import dev.yourname.tuner.coach.Rating
 import dev.yourname.tuner.theory.Chord
 import dev.yourname.tuner.theory.ChordShapes
 import dev.yourname.tuner.ui.components.ChordDiagram
+import dev.yourname.tuner.ui.components.CHORD_CHART_HELP
 import dev.yourname.tuner.ui.components.CoachUpdateCard
+import dev.yourname.tuner.ui.components.ExerciseText
+import dev.yourname.tuner.ui.components.HelpButton
+import dev.yourname.tuner.ui.components.HowToRead
 import dev.yourname.tuner.ui.navigation.ChordDrillDestination
 import dev.yourname.tuner.ui.theme.GlassCard
 import dev.yourname.tuner.ui.theme.LocalTunerColors
@@ -59,10 +63,11 @@ fun ChordDrillRoute(
         containerColor = Color.Transparent,
         topBar = {
             TopAppBar(
-                title = { Text(ui.title.ifEmpty { "Chords" }, maxLines = 1) },
+                title = { Text("Chord practice") },
                 navigationIcon = {
                     IconButton(onClick = onBack) { Icon(painterResource(R.drawable.ic_arrow_back), contentDescription = "Back") }
                 },
+                actions = { HelpButton() },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent),
             )
         },
@@ -78,10 +83,12 @@ fun ChordDrillRoute(
             verticalArrangement = Arrangement.spacedBy(14.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
+            Text(ui.title, style = MaterialTheme.typography.titleLarge)
             when (mode) {
                 is DrillMode.Changes -> ChangesBody(ui, mode, viewModel)
                 is DrillMode.Progression -> ProgressionBody(ui, mode, viewModel)
             }
+            if (ui.phase == DrillPhase.Ready) HowToRead("How to read a chord chart", CHORD_CHART_HELP)
             if (ui.phase == DrillPhase.Done) {
                 ui.update?.let { CoachUpdateCard(it) }
                     ?: Text("Free play-along: not recorded by the coach.", color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -95,9 +102,10 @@ fun ChordDrillRoute(
 }
 
 @Composable
-private fun BigChord(chord: Chord, active: Boolean, modifier: Modifier = Modifier) {
+private fun BigChord(chord: Chord, active: Boolean, modifier: Modifier = Modifier, caption: String? = null) {
     val scale by animateFloatAsState(if (active) 1.08f else 0.92f, label = "chord")
     Column(modifier.scale(scale), horizontalAlignment = Alignment.CenterHorizontally) {
+        caption?.let { Text(it, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant) }
         Text(
             chord.name,
             fontSize = 32.sp,
@@ -149,22 +157,23 @@ private fun ProgressionBody(ui: DrillUi, mode: DrillMode.Progression, vm: ChordD
     val next = mode.chords[(chordIndex + 1) % mode.chords.size]
     Text(mode.chords.joinToString("  ") { it.name }, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
     Row(horizontalArrangement = Arrangement.SpaceEvenly, modifier = Modifier.fillMaxWidth()) {
-        BigChord(current, active = true)
-        BigChord(next, active = false)
+        BigChord(current, active = true, caption = if (running) "Play now" else "First")
+        BigChord(next, active = false, caption = "Next")
     }
     if (running) {
-        Text(if (ui.beat < 0) "Count-in ${ui.beat + 5}" else "Bar ${ui.beat / mode.beatsPerChord + 1}", style = MaterialTheme.typography.titleMedium)
+        Text(if (ui.beat < 0) "Get ready… ${-ui.beat}" else "Chord ${ui.beat / mode.beatsPerChord + 1} of ${mode.chords.size * mode.loops}", style = MaterialTheme.typography.titleMedium)
         MetronomeDots(((ui.beat + 4) % 4).toLong())
     }
     when (ui.phase) {
         DrillPhase.Ready -> {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 FilledTonalIconButton(onClick = { vm.setTempo(ui.tempo - 5) }) { Icon(painterResource(R.drawable.ic_remove), contentDescription = "Slower") }
-                Text("${ui.tempo} BPM", style = MaterialTheme.typography.headlineSmall)
+                Text(ExerciseText.speed(ui.tempo), style = MaterialTheme.typography.titleLarge)
                 FilledTonalIconButton(onClick = { vm.setTempo(ui.tempo + 5) }) { Icon(painterResource(R.drawable.ic_add), contentDescription = "Faster") }
             }
             Text(
-                "Strum on each click; change chord on the accented one. ${mode.loops}× through.",
+                "Strum once on every click. Switch to the next chord on the louder click (every ${mode.beatsPerChord} clicks). " +
+                    "You'll go through ${if (mode.loops == 1) "once" else "${mode.loops} times"}, after 4 count-in clicks.",
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -174,6 +183,7 @@ private fun ProgressionBody(ui: DrillUi, mode: DrillMode.Progression, vm: ChordD
         DrillPhase.Report -> GlassCard(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("How did it go?", style = MaterialTheme.typography.titleMedium)
+                Text("Be honest: the coach uses this to pick your next speed.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Rating.entries.forEach { rating ->
                     OutlinedButton(onClick = { vm.submitRating(rating) }, modifier = Modifier.fillMaxWidth()) { Text(rating.label) }
                 }

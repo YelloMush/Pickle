@@ -12,6 +12,10 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -52,6 +56,7 @@ import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -65,6 +70,7 @@ import dev.yourname.tuner.ui.coach.SongCard
 import dev.yourname.tuner.ui.permission.PermissionGate
 import dev.yourname.tuner.ui.theme.LocalTunerColors
 import dev.yourname.tuner.ui.theme.forCents
+import kotlin.math.abs
 
 /** Stateful entry point: wires the ViewModel to the stateless UI below. */
 @Composable
@@ -108,7 +114,10 @@ private fun TunerTopBar(config: TunerConfig, onTuningSelected: (String) -> Unit,
         title = {
             Box {
                 TextButton(onClick = { menuOpen = true }) {
-                    Text(config.tuning.name, style = MaterialTheme.typography.titleLarge)
+                    Column {
+                        Text(stringResource(R.string.tuning_label), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(config.tuning.name, style = MaterialTheme.typography.titleLarge)
+                    }
                     Icon(painterResource(R.drawable.ic_expand), contentDescription = stringResource(R.string.choose_tuning))
                 }
                 DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
@@ -154,62 +163,102 @@ fun TunerContent(
         is AudioState.Running -> {
             InTuneHaptics(audio.snapshot.lockCount)
             val snapshot = audio.snapshot
-            Column(
-                modifier = modifier.fillMaxSize().padding(horizontal = 20.dp, vertical = 12.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                Spacer(Modifier.weight(0.6f))
-                ArcGauge(
-                    cents = snapshot.reading?.cents,
-                    active = snapshot.isLive,
-                    inTune = snapshot.inTune,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                Spacer(Modifier.height(8.dp))
-                NoteReadout(snapshot)
-                Spacer(Modifier.weight(1f))
-                AnimatedVisibility(visible = song != null, enter = fadeIn() + expandVertically(), exit = fadeOut() + shrinkVertically()) {
-                    // Keep the last song while animating out.
-                    var shown by remember { mutableStateOf(song) }
-                    if (song != null) shown = song
-                    shown?.let {
-                        Column {
-                            Text(
-                                stringResource(R.string.all_strings_in_tune),
-                                style = MaterialTheme.typography.titleMedium,
-                                color = LocalTunerColors.current.inTune,
-                            )
-                            Spacer(Modifier.height(6.dp))
-                            SongCard(it, onDismiss = onSongDismissed)
-                            Spacer(Modifier.height(12.dp))
+            // Top group (gauge + instruction) and bottom group (song, strings, mic) are pushed apart on
+            // tall screens and scroll on short ones; the gauge scales with the available height.
+            BoxWithConstraints(modifier.fillMaxSize()) {
+                val gaugeWidth = minOf(maxWidth - 40.dp, maxHeight * 0.55f)
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .verticalScroll(rememberScrollState())
+                        .heightIn(min = maxHeight)
+                        .padding(horizontal = 20.dp, vertical = 12.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.SpaceBetween,
+                ) {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        ArcGauge(
+                            cents = snapshot.reading?.cents,
+                            active = snapshot.isLive,
+                            inTune = snapshot.inTune,
+                            modifier = Modifier.width(gaugeWidth),
+                        )
+                        Row(Modifier.width(gaugeWidth)) {
+                            Text(stringResource(R.string.gauge_low), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Spacer(Modifier.weight(1f))
+                            Text(stringResource(R.string.gauge_high), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
+                        NoteReadout(snapshot, config.tuning.strings.size)
+                    }
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Spacer(Modifier.height(16.dp))
+                        AnimatedVisibility(visible = song != null, enter = fadeIn() + expandVertically(), exit = fadeOut() + shrinkVertically()) {
+                            // Keep the last song while animating out.
+                            var shown by remember { mutableStateOf(song) }
+                            if (song != null) shown = song
+                            shown?.let {
+                                Column {
+                                    Text(
+                                        stringResource(R.string.all_strings_in_tune),
+                                        style = MaterialTheme.typography.titleMedium,
+                                        color = LocalTunerColors.current.inTune,
+                                    )
+                                    Spacer(Modifier.height(6.dp))
+                                    SongCard(it, onDismiss = onSongDismissed)
+                                    Spacer(Modifier.height(12.dp))
+                                }
+                            }
+                        }
+                        StringChips(
+                            tuning = config.tuning,
+                            mode = config.mode,
+                            detectedIndex = snapshot.reading?.stringIndex?.takeIf { snapshot.isLive },
+                            tuned = tuned,
+                            onStringTapped = onStringTapped,
+                            onAutoSelected = onAutoSelected,
+                        )
+                        Spacer(Modifier.height(12.dp))
+                        InputLevel(snapshot.levelDb)
                     }
                 }
-                StringChips(
-                    tuning = config.tuning,
-                    mode = config.mode,
-                    detectedIndex = snapshot.reading?.stringIndex?.takeIf { snapshot.isLive },
-                    tuned = tuned,
-                    onStringTapped = onStringTapped,
-                    onAutoSelected = onAutoSelected,
-                )
-                Spacer(Modifier.height(12.dp))
-                InputLevel(snapshot.levelDb)
             }
         }
     }
 }
 
+/** Ordinal string name as guitarists say it: string 1 is the thinnest. */
 @Composable
-private fun NoteReadout(snapshot: TunerSnapshot) {
+fun stringName(number: Int, count: Int): String = when (number) {
+    1 -> stringResource(R.string.string_thinnest, number.ordinal())
+    count -> stringResource(R.string.string_thickest, number.ordinal())
+    else -> stringResource(R.string.string_plain, number.ordinal())
+}
+
+fun Int.ordinal(): String = this.toString() + when {
+    this % 100 in 11..13 -> "th"
+    this % 10 == 1 -> "st"
+    this % 10 == 2 -> "nd"
+    this % 10 == 3 -> "rd"
+    else -> "th"
+}
+
+@Composable
+private fun NoteReadout(snapshot: TunerSnapshot, stringCount: Int) {
     val reading = snapshot.reading
     val colors = LocalTunerColors.current
     if (reading == null) {
-        Text(
-            stringResource(R.string.play_a_string),
-            style = MaterialTheme.typography.headlineMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
+        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text(
+                stringResource(R.string.play_a_string),
+                style = MaterialTheme.typography.headlineMedium,
+            )
+            Text(
+                stringResource(R.string.play_a_string_hint),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
+            )
+        }
         return
     }
     val statusColor by animateColorAsState(colors.forCents(reading.cents, snapshot.inTune), label = "status")
@@ -226,46 +275,39 @@ private fun NoteReadout(snapshot: TunerSnapshot) {
         // Dim the last note once the string stops ringing.
         modifier = Modifier.alpha(if (snapshot.isLive) 1f else 0.45f).scale(pop.value),
     ) {
-        Row(verticalAlignment = Alignment.Bottom) {
-            Text(
-                NoteMath.pitchClass(reading.targetMidi),
-                fontSize = 96.sp,
-                fontWeight = FontWeight.Black,
-                color = if (snapshot.inTune) colors.inTune else MaterialTheme.colorScheme.onSurface,
-            )
-            Text(
-                NoteMath.octave(reading.targetMidi).toString(),
-                style = MaterialTheme.typography.headlineMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(bottom = 20.dp),
-            )
-        }
-        val status = when {
-            snapshot.inTune -> stringResource(R.string.in_tune)
-            reading.cents < 0 -> stringResource(R.string.tune_up)
-            else -> stringResource(R.string.tune_down)
-        }
-        Text(status, style = MaterialTheme.typography.titleLarge, color = statusColor)
-        Spacer(Modifier.height(8.dp))
         Text(
-            stringResource(R.string.cents_format, reading.cents),
-            style = MaterialTheme.typography.headlineSmall,
-            color = statusColor,
+            NoteMath.pitchClass(reading.targetMidi),
+            fontSize = 88.sp,
+            fontWeight = FontWeight.Black,
+            color = if (snapshot.inTune) colors.inTune else MaterialTheme.colorScheme.onSurface,
         )
-        Spacer(Modifier.height(4.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text(stringResource(R.string.frequency_format, reading.frequency), style = MaterialTheme.typography.bodyLarge)
-            Text(
-                stringResource(R.string.target_format, reading.targetFrequency),
-                style = MaterialTheme.typography.bodyLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+        Text(
+            stringName(stringCount - reading.stringIndex, stringCount),
+            style = MaterialTheme.typography.titleMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Spacer(Modifier.height(12.dp))
+        // What to do, in words: tighten raises the pitch, loosen lowers it.
+        val far = abs(reading.cents) > 20
+        val (action, reason) = when {
+            snapshot.inTune -> stringResource(R.string.in_tune) to stringResource(R.string.in_tune_hint)
+            reading.cents < 0 -> stringResource(if (far) R.string.tighten else R.string.tighten_little) to stringResource(R.string.too_low)
+            else -> stringResource(if (far) R.string.loosen else R.string.loosen_little) to stringResource(R.string.too_high)
         }
+        Text(action, style = MaterialTheme.typography.headlineMedium, color = statusColor)
+        Text(reason, style = MaterialTheme.typography.bodyLarge, color = statusColor)
+        Spacer(Modifier.height(6.dp))
+        Text(
+            stringResource(R.string.reading_details, reading.cents, reading.frequency, reading.targetFrequency),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
         if (reading.detectedMidi != reading.targetMidi) {
             Text(
-                stringResource(R.string.detected_format, NoteMath.noteName(reading.detectedMidi)),
+                stringResource(R.string.detected_format, NoteMath.pitchClass(reading.detectedMidi)),
                 style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                color = colors.close,
+                textAlign = TextAlign.Center,
             )
         }
     }
