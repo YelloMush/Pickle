@@ -31,3 +31,5 @@ rootProject.name = "GuitarTuner"
 
 include(":app")
 include(":core:dsp")
+include(":core:theory")
+include(":core:coach")
