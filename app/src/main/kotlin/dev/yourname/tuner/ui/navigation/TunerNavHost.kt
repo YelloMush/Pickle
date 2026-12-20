@@ -1,12 +1,29 @@
 package dev.yourname.tuner.ui.navigation
 
 import androidx.annotation.DrawableRes
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.unit.dp
+import dev.yourname.tuner.ui.theme.LocalTunerColors
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Icon
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -87,11 +104,50 @@ data class ChordDrillDestination(
 
 private data class Tab(val route: Any, val type: KClass<*>, val label: String, @DrawableRes val icon: Int)
 
+// Tune sits in the middle of the bar: it's the first thing to do every session.
 private val TABS = listOf(
-    Tab(TunerDestination, TunerDestination::class, "Tune", R.drawable.ic_tab_tune),
     Tab(CoachDestination, CoachDestination::class, "Practice", R.drawable.ic_tab_coach),
+    Tab(TunerDestination, TunerDestination::class, "Tune", R.drawable.ic_tab_tune),
     Tab(ExploreDestination, ExploreDestination::class, "Learn", R.drawable.ic_tab_explore),
 )
+
+/** Floating dark pill with three tabs; the selected one sits on its own pastel disc. */
+@Composable
+private fun FloatingTabBar(isSelected: (Tab) -> Boolean, onSelect: (Tab) -> Unit) {
+    val c = LocalTunerColors.current
+    val bar = if (c.isDark) Color(0xFF2C2936) else c.ink
+    val accents = listOf(c.pastel.lilac, c.pastel.yellow, c.pastel.mint)
+    Box(Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 24.dp, vertical = 10.dp)) {
+        Row(
+            Modifier.fillMaxWidth().height(72.dp).clip(CircleShape).background(bar).selectableGroup().padding(horizontal = 8.dp),
+            horizontalArrangement = Arrangement.SpaceEvenly,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            TABS.forEachIndexed { i, tab ->
+                val selected = isSelected(tab)
+                val disc by animateColorAsState(if (selected) accents[i] else Color.Transparent, label = "tab")
+                Column(
+                    Modifier.weight(1f).clip(CircleShape).selectable(selected = selected, role = Role.Tab) { onSelect(tab) }.padding(vertical = 6.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    Box(Modifier.size(width = 52.dp, height = 34.dp).clip(CircleShape).background(disc), contentAlignment = Alignment.Center) {
+                        Icon(
+                            painterResource(tab.icon),
+                            contentDescription = null,
+                            tint = if (selected) c.ink else Color.White.copy(alpha = 0.75f),
+                            modifier = Modifier.size(22.dp),
+                        )
+                    }
+                    Text(
+                        tab.label,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = if (selected) accents[i] else Color.White.copy(alpha = 0.75f),
+                    )
+                }
+            }
+        }
+    }
+}
 
 fun NavHostController.startExercise(exercise: Exercise, tempo: Int, root: NoteName?) {
     val route: Any = if (exercise.isListened) {
@@ -156,16 +212,7 @@ fun TunerNavHost() {
             contentWindowInsets = WindowInsets(0),
             bottomBar = {
                 if (showBar) {
-                    NavigationBar(containerColor = Color.Transparent) {
-                        TABS.forEach { tab ->
-                            NavigationBarItem(
-                                selected = destination?.hasRoute(tab.type) == true,
-                                onClick = { nav.openTab(tab.route) },
-                                icon = { Icon(painterResource(tab.icon), contentDescription = null) },
-                                label = { Text(tab.label) },
-                            )
-                        }
-                    }
+                    FloatingTabBar(isSelected = { destination?.hasRoute(it.type) == true }, onSelect = { nav.openTab(it.route) })
                 }
             },
         ) { padding ->

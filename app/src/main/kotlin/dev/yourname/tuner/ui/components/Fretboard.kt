@@ -1,5 +1,7 @@
 package dev.yourname.tuner.ui.components
 
+import androidx.compose.ui.graphics.isSpecified
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
@@ -138,8 +140,10 @@ fun Fretboard(
 @Composable
 fun ChordDiagram(shape: ChordShape, modifier: Modifier = Modifier, highlight: Boolean = false, description: String = "") {
     val colors = LocalTunerColors.current
-    val line = MaterialTheme.colorScheme.onSurface
-    val dot = if (highlight) colors.root else MaterialTheme.colorScheme.primary
+    // Follows the surrounding content colour, so the chart reads on paper, on cream and on pastel blocks.
+    val line = LocalContentColor.current.takeIf { it.isSpecified } ?: MaterialTheme.colorScheme.onSurface
+    val dot = if (highlight) colors.root else line
+    val onDot = if (!highlight && line.luminance() > 0.5f) colors.ink else Color.White
     val measurer = rememberTextMeasurer()
     Canvas(modifier.semantics { contentDescription = description }) {
         val strings = shape.frets.size
@@ -175,7 +179,7 @@ fun ChordDiagram(shape: ChordShape, modifier: Modifier = Modifier, highlight: Bo
             val cy = fy(shape.barreFret!! - base + 0.5f)
             drawRoundRect(dot, Offset(sx(barred.first()) - radius, cy - radius), Size(sx(barred.last()) - sx(barred.first()) + 2 * radius, 2 * radius),
                 CornerRadius(radius))
-            drawCentered(measurer, "1", Offset(sx(barred.first()), cy), Color.White, 10f, bold = true)
+            drawCentered(measurer, "1", Offset(sx(barred.first()), cy), onDot, 10f, bold = true)
         }
         shape.frets.forEachIndexed { s, f ->
             val markerCenter = Offset(sx(s), markerH / 2)
@@ -187,7 +191,7 @@ fun ChordDiagram(shape: ChordShape, modifier: Modifier = Modifier, highlight: Bo
                     val center = Offset(sx(s), fy(f - base + 0.5f))
                     drawCircle(dot, radius, center)
                     val finger = shape.fingers.getOrElse(s) { 0 }
-                    if (finger > 0) drawCentered(measurer, finger.toString(), center, Color.White, 10f, bold = true)
+                    if (finger > 0) drawCentered(measurer, finger.toString(), center, onDot, 10f, bold = true)
                 }
             }
         }

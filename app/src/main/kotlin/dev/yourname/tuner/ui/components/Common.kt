@@ -96,14 +96,13 @@ fun SectionTitle(text: String, modifier: Modifier = Modifier) {
     Text(text, style = MaterialTheme.typography.titleMedium, modifier = modifier.padding(horizontal = 20.dp, vertical = 8.dp))
 }
 
-/** Small rounded label, e.g. "Warm-up". */
+/** Small rounded label, e.g. "Warm-up": a soft tint of [color] behind the current text colour. */
 @Composable
 fun Pill(text: String, color: Color, modifier: Modifier = Modifier) {
     Text(
         text,
         style = MaterialTheme.typography.labelMedium,
-        color = Color.White,
-        modifier = modifier.clip(RoundedCornerShape(50)).background(color).padding(horizontal = 10.dp, vertical = 3.dp),
+        modifier = modifier.clip(RoundedCornerShape(50)).background(color.copy(alpha = 0.28f)).padding(horizontal = 10.dp, vertical = 4.dp),
     )
 }
 
@@ -113,7 +112,7 @@ fun GradientBar(progress: Float, modifier: Modifier = Modifier, height: Int = 8)
     Box(modifier.fillMaxWidth().height(height.dp).clip(RoundedCornerShape(50)).background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.1f))) {
         Box(
             Modifier.fillMaxWidth(progress.coerceIn(0f, 1f)).height(height.dp).clip(RoundedCornerShape(50))
-                .background(Brush.horizontalGradient(colors.heroGradient)),
+                .background(Brush.horizontalGradient(listOf(colors.seventh, colors.root))),
         )
     }
 }

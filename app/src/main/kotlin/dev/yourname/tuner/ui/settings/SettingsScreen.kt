@@ -39,6 +39,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import dev.yourname.tuner.ui.components.BackButton
 import dev.yourname.tuner.R
 import dev.yourname.tuner.data.ThemeMode
 import dev.yourname.tuner.dsp.NoteMath
@@ -59,9 +60,7 @@ fun SettingsRoute(
             TopAppBar(
                 title = { Text(stringResource(R.string.settings)) },
                 navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(painterResource(R.drawable.ic_arrow_back), contentDescription = stringResource(R.string.back))
-                    }
+                    BackButton(onBack, stringResource(R.string.back))
                 },
             )
         },

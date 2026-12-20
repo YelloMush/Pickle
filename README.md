@@ -72,6 +72,23 @@ routine             tune(1′) → new lesson → changes(2′) → strum(3′) 
                     first two always; rest added in order while Σ minutes ≤ daily budget
 ```
 
+## Design system (`ui/theme`, `ui/components/Pastel.kt`)
+
+| Token | Light | Dark |
+|---|---|---|
+| background | cream `#FBF6EC` | `#14121A` |
+| paper (`glass`) | `#FFFFFF` | `#22202B` |
+| ink (text on pastels, pills) | `#17151F` | `#17151F` |
+| primary | ink | cream `#F6F0E3` |
+| pastels | yellow `F7DD72` · pink `F5BCD9` · lilac `C9C2FA` · mint `BFE6D6` · peach `FAD2B1` · coral `F6A39A` · sage `C6D79A` · sky `BCD2F5` | same hues, ~8 % deeper |
+
+- **Type:** Outfit (Light → ExtraBold), bundled as `res/font/outfit_*.ttf`; no downloadable fonts, so the app stays offline. Licence: SIL OFL 1.1, `assets/licenses/outfit-OFL.txt`.
+- **Shapes:** 10 / 14 / 20 / 28 / 32 dp; pills and round buttons use `CircleShape`.
+- **Components:** `PastelCard`, `RoundIconButton`, `BackButton`, `DisplayTitle` (bold line + light line), `FlowerBadge` on `ScallopShape` with r(θ) = R·(1 − d + d·cos nθ), `ProgressRing`, `InkButton`.
+- **Colour roles:** each area keeps one pastel: stage k ↦ `pastel.cycle(k)`, routine tiles by step type, tab bar Practice = lilac, Tune = yellow, Learn = mint.
+- **Meaning stays semantic:** the gauge, string chips and fretboard keep red → amber → green and the degree colours; pastels are decoration only.
+- **Chord charts** draw with `LocalContentColor`, so they read on cream, paper and pastels in both themes.
+
 ## Build and test
 
 ```bash

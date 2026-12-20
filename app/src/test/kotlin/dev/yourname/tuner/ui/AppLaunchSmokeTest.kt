@@ -46,7 +46,7 @@ class AppLaunchSmokeTest {
     private fun skipLevelCheck(toTuner: Boolean = true) {
         compose.waitUntil(timeoutMillis = 5_000) { compose.onAllNodesWithTextExists("Have you played guitar before?") }
         compose.onNodeWithText("Skip for now").performClick()
-        compose.waitUntil(timeoutMillis = 10_000) { compose.onAllNodesWithTextExists("Before your first chord") }
+        compose.waitUntil(timeoutMillis = 10_000) { compose.onAllNodesWithTextExists("Today's practice") }
         if (toTuner) {
             compose.onNodeWithText("Tune").performClick()
         }
@@ -110,11 +110,11 @@ class AppLaunchSmokeTest {
 
         // Basics + chart are known, tuning isn't: start at stage 0 with "Tune up".
         compose.waitUntil(timeoutMillis = 5_000) { compose.onAllNodesWithTextExists("You'll start at stage 0") }
-        compose.onNodeWithText("Tune up").assertIsDisplayed()
+        compose.onNodeWithText("Tune up").performScrollTo().assertIsDisplayed()
         compose.onNodeWithText("Let's go").performClick()
 
         // Practice tab: the routine and the current stage, with a tip for electric players.
-        compose.waitUntil(timeoutMillis = 5_000) { compose.onAllNodes(hasText("Today · about", substring = true)).fetchSemanticsNodes().isNotEmpty() }
+        compose.waitUntil(timeoutMillis = 5_000) { compose.onAllNodes(hasText("Today's practice")).fetchSemanticsNodes().isNotEmpty() }
         compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("New today"))
         compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Tips for you"))
         compose.onAllNodes(hasText("amp", substring = true)).onFirst().assertExists()
@@ -124,7 +124,7 @@ class AppLaunchSmokeTest {
         compose.onAllNodes(hasText("Tune up")).onLast().performClick() // the row in the stage card
         compose.waitUntil(timeoutMillis = 5_000) { compose.onAllNodesWithTextExists("Open the tuner") }
         compose.onNodeWithText("Done: all six strings are green").performScrollTo().performClick()
-        compose.waitUntil(timeoutMillis = 5_000) { compose.onAllNodesWithTextExists("Lesson complete ✓") }
+        compose.waitUntil(timeoutMillis = 5_000) { compose.onAllNodesWithTextExists("Lesson complete") }
         compose.onNodeWithText("Next lesson").performScrollTo().performClick()
         compose.waitUntil(timeoutMillis = 5_000) { compose.onAllNodesWithTextExists("Start strumming") }
         compose.onNodeWithText("Open strings: no fingers needed").assertExists()
@@ -140,7 +140,7 @@ class AppLaunchSmokeTest {
         // Practice: a skipped level check starts at the beginning and offers the check again.
         compose.waitUntil(timeoutMillis = 5_000) { compose.onAllNodesWithTextExists("Practice") }
         compose.onNodeWithText("Practice").performClick()
-        compose.waitUntil(timeoutMillis = 5_000) { compose.onAllNodesWithTextExists("Before your first chord") }
+        compose.waitUntil(timeoutMillis = 5_000) { compose.onAllNodesWithTextExists("Today's practice") }
         compose.onNodeWithText("Take the level check").assertExists()
 
         // A listened exercise from the full list → practice with the fretboard.
@@ -158,7 +158,8 @@ class AppLaunchSmokeTest {
         compose.onNodeWithText("Learn").performClick()
         compose.waitUntil(timeoutMillis = 5_000) { compose.onAllNodesWithTextExists("Start with these") }
         compose.onNodeWithText("Scales").performClick()
-        compose.waitUntil(timeoutMillis = 5_000) { compose.onAllNodesWithTextExists("A Minor pentatonic") }
+        compose.waitUntil(timeoutMillis = 5_000) { compose.onAllNodesWithTextExists("Key (the home note)") }
+        compose.onAllNodes(hasScrollToNodeAction()).onFirst().performScrollToNode(hasText("A Minor pentatonic"))
         compose.onNodeWithText("Intervals from the root: 1 ♭3 4 5 ♭7").assertExists()
     }
 

@@ -10,6 +10,7 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Shapes
 import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
@@ -21,10 +22,34 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.Font
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.sp
+import dev.yourname.tuner.R
 import androidx.compose.ui.unit.dp
 import dev.yourname.tuner.data.ThemeMode
 import kotlin.math.abs
+
+/**
+ * Pastel colour blocks. Text on them is always [TunerColors.ink], in light and dark mode,
+ * so every block reads the same way.
+ */
+@Immutable
+data class Pastels(
+    val yellow: Color,
+    val pink: Color,
+    val lilac: Color,
+    val mint: Color,
+    val peach: Color,
+    val coral: Color,
+    val sage: Color,
+    val sky: Color,
+) {
+    /** For lists without a meaning per item: cycles through the blocks. */
+    fun cycle(i: Int): Color = listOf(yellow, pink, lilac, mint, peach, sky, sage, coral)[Math.floorMod(i, 8)]
+}
 
 /** App-specific colours that Material's roles don't cover. */
 @Immutable
@@ -39,82 +64,139 @@ data class TunerColors(
     val seventh: Color,
     val other: Color,
     val backgroundGradient: List<Color>,
+    /** Plain cards ("paper"): white on cream, charcoal in dark mode. */
     val glass: Color,
     val heroGradient: List<Color>,
     val isDark: Boolean,
+    val pastel: Pastels,
+    /** Near-black used for text on pastel blocks and for the pill buttons and bottom bar. */
+    val ink: Color,
 )
 
+private val Ink = Color(0xFF17151F)
+private val Cream = Color(0xFFFBF6EC)
+
 private val LightScheme: ColorScheme = lightColorScheme(
-    primary = Color(0xFF5B3FD9),
+    primary = Ink,
     onPrimary = Color.White,
-    primaryContainer = Color(0xFFE4DBFF),
-    onPrimaryContainer = Color(0xFF1B0B5C),
-    secondary = Color(0xFFD61F69),
+    primaryContainer = Color(0xFFE6E1FF),
+    onPrimaryContainer = Ink,
+    secondary = Color(0xFFE0457F),
     onSecondary = Color.White,
-    secondaryContainer = Color(0xFFFFD9E6),
-    onSecondaryContainer = Color(0xFF3E0020),
-    tertiary = Color(0xFF00897B),
+    secondaryContainer = Color(0xFFF7C6DD),
+    onSecondaryContainer = Ink,
+    tertiary = Color(0xFF1F8F72),
     onTertiary = Color.White,
-    background = Color(0xFFF6F2FF),
-    onBackground = Color(0xFF1A1730),
-    surface = Color(0xFFF6F2FF),
-    onSurface = Color(0xFF1A1730),
-    surfaceVariant = Color(0xFFE7E0F7),
-    onSurfaceVariant = Color(0xFF4A4560),
-    surfaceContainer = Color(0xFFFFFFFF),
+    background = Cream,
+    onBackground = Ink,
+    surface = Cream,
+    onSurface = Ink,
+    surfaceVariant = Color(0xFFEFE8DA),
+    onSurfaceVariant = Color(0xFF5C5866),
+    surfaceContainer = Color.White,
+    surfaceContainerHigh = Color.White,
+    outline = Color(0xFFD9D2C3),
+    outlineVariant = Color(0xFFE8E1D2),
 )
 
 private val DarkScheme: ColorScheme = darkColorScheme(
-    primary = Color(0xFFB4A3FF),
-    onPrimary = Color(0xFF2A1580),
-    primaryContainer = Color(0xFF4A30C2),
-    onPrimaryContainer = Color(0xFFEDE6FF),
-    secondary = Color(0xFFFF7EB0),
-    onSecondary = Color(0xFF5C0030),
-    secondaryContainer = Color(0xFF8A1048),
+    primary = Color(0xFFF6F0E3),
+    onPrimary = Ink,
+    primaryContainer = Color(0xFF3A3550),
+    onPrimaryContainer = Color(0xFFF6F0E3),
+    secondary = Color(0xFFFF8DB8),
+    onSecondary = Ink,
+    secondaryContainer = Color(0xFF5A2A40),
     onSecondaryContainer = Color(0xFFFFD9E6),
-    tertiary = Color(0xFF4FE3D2),
-    onTertiary = Color(0xFF003731),
-    background = Color(0xFF0F0A24),
-    onBackground = Color(0xFFEDE8FF),
-    surface = Color(0xFF0F0A24),
-    onSurface = Color(0xFFEDE8FF),
-    surfaceVariant = Color(0xFF2C2548),
-    onSurfaceVariant = Color(0xFFCBC3E6),
-    surfaceContainer = Color(0xFF1C1538),
+    tertiary = Color(0xFF7FE0C3),
+    onTertiary = Ink,
+    background = Color(0xFF14121A),
+    onBackground = Color(0xFFF6F0E3),
+    surface = Color(0xFF14121A),
+    onSurface = Color(0xFFF6F0E3),
+    surfaceVariant = Color(0xFF2A2733),
+    onSurfaceVariant = Color(0xFFBDB6C8),
+    surfaceContainer = Color(0xFF22202B),
+    surfaceContainerHigh = Color(0xFF2A2733),
+    outline = Color(0xFF4A4656),
+    outlineVariant = Color(0xFF34313E),
+)
+
+private val LightPastels = Pastels(
+    yellow = Color(0xFFF7DD72), pink = Color(0xFFF5BCD9), lilac = Color(0xFFC9C2FA), mint = Color(0xFFBFE6D6),
+    peach = Color(0xFFFAD2B1), coral = Color(0xFFF6A39A), sage = Color(0xFFC6D79A), sky = Color(0xFFBCD2F5),
+)
+
+// Slightly deeper so the blocks don't glare on charcoal; text on them stays ink.
+private val DarkPastels = Pastels(
+    yellow = Color(0xFFE9CC5C), pink = Color(0xFFE6A6C7), lilac = Color(0xFFB2AAF0), mint = Color(0xFFA6D6C3),
+    peach = Color(0xFFEDBD97), coral = Color(0xFFE88D84), sage = Color(0xFFB2C582), sky = Color(0xFFA6BFE8),
 )
 
 private val LightTunerColors = TunerColors(
-    inTune = Color(0xFF0F8A47), close = Color(0xFFB45309), off = Color(0xFFC81E3A),
-    root = Color(0xFFD61F69), third = Color(0xFF00897B), fifth = Color(0xFFD97706),
-    seventh = Color(0xFF5B3FD9), other = Color(0xFF6B6785),
-    backgroundGradient = listOf(Color(0xFFF3EEFF), Color(0xFFFCEFF6), Color(0xFFEAF6FF)),
-    glass = Color(0xD9FFFFFF),
-    heroGradient = listOf(Color(0xFF6A4DF4), Color(0xFFD61F69)),
+    inTune = Color(0xFF1E9E5A), close = Color(0xFFDB8E10), off = Color(0xFFE0484D),
+    root = Color(0xFFE0457F), third = Color(0xFF1F9E80), fifth = Color(0xFFE39A12),
+    seventh = Color(0xFF6E5FE6), other = Color(0xFF8A8597),
+    backgroundGradient = listOf(Cream, Cream),
+    glass = Color.White,
+    heroGradient = listOf(LightPastels.lilac, LightPastels.pink),
     isDark = false,
+    pastel = LightPastels,
+    ink = Ink,
 )
 
 private val DarkTunerColors = TunerColors(
-    inTune = Color(0xFF3DDC97), close = Color(0xFFFFC145), off = Color(0xFFFF6B7A),
-    root = Color(0xFFFF4F9A), third = Color(0xFF2EE6D6), fifth = Color(0xFFFFB020),
-    seventh = Color(0xFFA78BFF), other = Color(0xFF8E88B0),
-    backgroundGradient = listOf(Color(0xFF0E0922), Color(0xFF1C0F45), Color(0xFF2A0D3A)),
-    glass = Color(0xB31C1538),
-    heroGradient = listOf(Color(0xFF6A4DF4), Color(0xFFE0337E)),
+    inTune = Color(0xFF4FD68E), close = Color(0xFFFFC145), off = Color(0xFFFF6B70),
+    root = Color(0xFFFF6FA5), third = Color(0xFF4FD8B8), fifth = Color(0xFFFFB627),
+    seventh = Color(0xFFA99CFF), other = Color(0xFF9C97A8),
+    backgroundGradient = listOf(Color(0xFF14121A), Color(0xFF14121A)),
+    glass = Color(0xFF22202B),
+    heroGradient = listOf(DarkPastels.lilac, DarkPastels.pink),
     isDark = true,
+    pastel = DarkPastels,
+    ink = Ink,
 )
 
 val LocalTunerColors = staticCompositionLocalOf { LightTunerColors }
 
+val Outfit = FontFamily(
+    Font(R.font.outfit_light, FontWeight.Light),
+    Font(R.font.outfit_regular, FontWeight.Normal),
+    Font(R.font.outfit_medium, FontWeight.Medium),
+    Font(R.font.outfit_semibold, FontWeight.SemiBold),
+    Font(R.font.outfit_bold, FontWeight.Bold),
+    Font(R.font.outfit_extrabold, FontWeight.ExtraBold),
+)
+
 private val AppTypography = Typography().run {
+    fun TextStyle.outfit(weight: FontWeight, tracking: Double = 0.0) =
+        copy(fontFamily = Outfit, fontWeight = weight, letterSpacing = if (tracking == 0.0) letterSpacing else tracking.sp)
     copy(
-        displayLarge = displayLarge.copy(fontWeight = FontWeight.Black),
-        headlineLarge = headlineLarge.copy(fontWeight = FontWeight.Bold),
-        headlineMedium = headlineMedium.copy(fontWeight = FontWeight.Bold),
-        titleLarge = titleLarge.copy(fontWeight = FontWeight.Bold),
-        titleMedium = titleMedium.copy(fontWeight = FontWeight.SemiBold),
+        displayLarge = displayLarge.outfit(FontWeight.ExtraBold, -1.0),
+        displayMedium = displayMedium.outfit(FontWeight.ExtraBold, -0.8),
+        displaySmall = displaySmall.outfit(FontWeight.Bold, -0.6),
+        headlineLarge = headlineLarge.outfit(FontWeight.Bold, -0.6),
+        headlineMedium = headlineMedium.outfit(FontWeight.Bold, -0.4),
+        headlineSmall = headlineSmall.outfit(FontWeight.SemiBold, -0.2),
+        titleLarge = titleLarge.outfit(FontWeight.SemiBold),
+        titleMedium = titleMedium.outfit(FontWeight.SemiBold),
+        titleSmall = titleSmall.outfit(FontWeight.Medium),
+        bodyLarge = bodyLarge.outfit(FontWeight.Normal),
+        bodyMedium = bodyMedium.outfit(FontWeight.Normal),
+        bodySmall = bodySmall.outfit(FontWeight.Normal),
+        labelLarge = labelLarge.outfit(FontWeight.SemiBold),
+        labelMedium = labelMedium.outfit(FontWeight.Medium),
+        labelSmall = labelSmall.outfit(FontWeight.Medium),
     )
 }
+
+private val AppShapes = Shapes(
+    extraSmall = RoundedCornerShape(10.dp),
+    small = RoundedCornerShape(14.dp),
+    medium = RoundedCornerShape(20.dp),
+    large = RoundedCornerShape(28.dp),
+    extraLarge = RoundedCornerShape(32.dp),
+)
 
 @Composable
 fun TunerTheme(themeMode: ThemeMode, content: @Composable () -> Unit) {
@@ -124,11 +206,16 @@ fun TunerTheme(themeMode: ThemeMode, content: @Composable () -> Unit) {
         ThemeMode.Dark -> true
     }
     CompositionLocalProvider(LocalTunerColors provides if (dark) DarkTunerColors else LightTunerColors) {
-        MaterialTheme(colorScheme = if (dark) DarkScheme else LightScheme, typography = AppTypography, content = content)
+        MaterialTheme(
+            colorScheme = if (dark) DarkScheme else LightScheme,
+            typography = AppTypography,
+            shapes = AppShapes,
+            content = content,
+        )
     }
 }
 
-/** Full-screen diagonal gradient behind every screen. */
+/** Full-screen background behind every screen (flat cream / charcoal). */
 @Composable
 fun GradientBackground(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
     val colors = LocalTunerColors.current.backgroundGradient
@@ -138,12 +225,12 @@ fun GradientBackground(modifier: Modifier = Modifier, content: @Composable () ->
     }
 }
 
-/** Translucent rounded card that lets the background gradient show through. */
+/** Plain "paper" card: white on cream (charcoal in dark mode), large rounded corners, no shadow. */
 @Composable
 fun GlassCard(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
     Card(
         modifier = modifier,
-        shape = RoundedCornerShape(24.dp),
+        shape = RoundedCornerShape(28.dp),
         colors = CardDefaults.cardColors(
             containerColor = LocalTunerColors.current.glass,
             contentColor = MaterialTheme.colorScheme.onSurface,

@@ -49,6 +49,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import dev.yourname.tuner.ui.components.BackButton
 import dev.yourname.tuner.R
 import dev.yourname.tuner.audio.MicrophoneException
 import dev.yourname.tuner.coach.Outcome
@@ -85,7 +86,7 @@ fun PracticeRoute(
             TopAppBar(
                 title = { Text(if (ui.plan?.exercise == null) "Free practice" else "Practice") },
                 navigationIcon = {
-                    IconButton(onClick = onBack) { Icon(painterResource(R.drawable.ic_arrow_back), contentDescription = "Back") }
+                    BackButton(onBack)
                 },
                 actions = { HelpButton() },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent),

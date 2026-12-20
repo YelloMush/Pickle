@@ -1,5 +1,16 @@
 package dev.yourname.tuner.ui.explore
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.Role
+import dev.yourname.tuner.ui.components.DisplayTitle
+import dev.yourname.tuner.ui.theme.LocalTunerColors
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -120,22 +131,46 @@ fun ExploreRoute(
     Scaffold(
         containerColor = Color.Transparent,
         topBar = {
-            TopAppBar(
-                title = { Text("Learn") },
-                actions = { HelpButton() },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent),
-            )
+            Row(
+                Modifier.fillMaxWidth().statusBarsPadding().padding(start = 20.dp, top = 12.dp, bottom = 8.dp),
+                verticalAlignment = Alignment.Top,
+            ) {
+                DisplayTitle("Learn", "chords & scales", Modifier.weight(1f))
+                HelpButton()
+            }
         },
     ) { padding ->
         Column(Modifier.padding(padding).fillMaxSize()) {
-            PrimaryTabRow(selectedTabIndex = tab, containerColor = Color.Transparent) {
-                TABS.forEachIndexed { i, title ->
-                    Tab(selected = tab == i, onClick = { tab = i }, text = { Text(title) })
-                }
-            }
+            SegmentedPills(TABS, tab) { tab = it }
             when (tab) {
                 0 -> ChordsTab(rootPc, { rootPc = it }, onPlayProgression)
                 else -> PatternTab(arpeggios = tab == 2, tuning = tuning, rootPc = rootPc, onRoot = { rootPc = it }, onPractice = onPractice)
+            }
+        }
+    }
+}
+
+/** Section switcher as pills: the chosen one is filled (ink in light mode), the rest are paper. */
+@Composable
+private fun SegmentedPills(labels: List<String>, selected: Int, onSelect: (Int) -> Unit) {
+    val colors = LocalTunerColors.current
+    Row(
+        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp).selectableGroup(),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        labels.forEachIndexed { i, label ->
+            val on = i == selected
+            Box(
+                Modifier.weight(1f).height(44.dp).clip(CircleShape)
+                    .background(if (on) MaterialTheme.colorScheme.primary else colors.glass)
+                    .selectable(selected = on, role = Role.Tab) { onSelect(i) },
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    label,
+                    style = MaterialTheme.typography.titleSmall,
+                    color = if (on) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
+                )
             }
         }
     }
@@ -198,12 +233,15 @@ private fun LazyListScope.chordGrid(title: String, names: List<String>) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
             row.forEach { name ->
                 val shape = ChordShapes.OPEN.getValue(name)
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Column(
+                    Modifier.clip(RoundedCornerShape(20.dp)).background(LocalTunerColors.current.glass).padding(horizontal = 6.dp, vertical = 6.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
                     Text(name, style = MaterialTheme.typography.titleMedium)
-                    ChordDiagram(shape, Modifier.size(width = 76.dp, height = 96.dp), description = "$name chord chart")
+                    ChordDiagram(shape, Modifier.size(width = 70.dp, height = 90.dp), description = "$name chord chart")
                 }
             }
-            repeat(4 - row.size) { Spacer(Modifier.width(76.dp)) }
+            repeat(4 - row.size) { Spacer(Modifier.width(82.dp)) }
         }
     }
 }

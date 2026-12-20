@@ -64,7 +64,7 @@ import java.io.File
  */
 @RunWith(AndroidJUnit4::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-@Config(sdk = [36], qualifiers = "w393dp-h851dp-xhdpi")
+@Config(sdk = [36], qualifiers = "w393dp-h851dp-notnight-xhdpi")
 class ScreenshotTest {
     @get:Rule
     val compose = createEmptyComposeRule()
@@ -78,7 +78,7 @@ class ScreenshotTest {
         shadowOf(app).grantPermissions(Manifest.permission.RECORD_AUDIO)
         val c = (app as TunerApp).container
         runBlocking {
-            c.settingsRepository.setThemeMode(ThemeMode.Dark)
+            c.settingsRepository.setThemeMode(ThemeMode.Light)
             // A learner a few sessions in, so the coach has something to show.
             fun listened(correct: Int, of: Int, bpm: Double) =
                 SessionOutcome.Listened(PracticeResult(of, correct, of - correct, 0, true, bpm, 0.9, 8.0))
@@ -126,7 +126,7 @@ class ScreenshotTest {
         shoot("0c-levelcheck-result")
         compose.onNodeWithText("Let's go").performClick()
 
-        compose.waitUntil(5_000) { compose.exists("Today · about", substring = true) }
+        compose.waitUntil(5_000) { compose.exists("Today's practice") }
         shoot("2-practice-today")
         compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Your path"))
         compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("See the whole path", substring = true))
