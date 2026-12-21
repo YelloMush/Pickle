@@ -87,6 +87,7 @@ routine             tune(1′) → new lesson → changes(2′) → strum(3′) 
 - **Components:** `PastelCard`, `RoundIconButton`, `BackButton`, `DisplayTitle` (bold line + light line), `FlowerBadge` on `ScallopShape` with r(θ) = R·(1 − d + d·cos nθ), `ProgressRing`, `InkButton`.
 - **Colour roles:** each area keeps one pastel: stage k ↦ `pastel.cycle(k)`, routine tiles by step type, tab bar Practice = lilac, Tune = yellow, Learn = mint.
 - **Meaning stays semantic:** the gauge, string chips and fretboard keep red → amber → green and the degree colours; pastels are decoration only.
+- **Tab bar:** floating glass capsule (`GlassTabBar`, `ui/components/Glass.kt`). `glassSource` records the screen into a RenderNode; `glassBackdrop` redraws it behind the bar shifted by Δ = pos(bar) − pos(source) and blurred (`BlurEffect`, 28 dp, API 31+), then a tint (white 55 % / #1E1E1E 55 %) and a light rim. Android ≤ 11: tint at 90 %, no blur. A lens pill springs to the selected tab. Tab screens add `LocalBottomBarInset` to their bottom padding so content scrolls under the bar.
 - **Chord charts** draw with `LocalContentColor`, so they read on cream, paper and pastels in both themes.
 
 ## Build and test

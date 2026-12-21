@@ -1,5 +1,6 @@
 package dev.yourname.tuner.ui.tuner
 
+import dev.yourname.tuner.ui.components.LocalBottomBarInset
 import android.os.Build
 import android.view.HapticFeedbackConstants
 import androidx.compose.animation.AnimatedVisibility
@@ -184,7 +185,7 @@ fun TunerContent(
                         .fillMaxWidth()
                         .verticalScroll(rememberScrollState())
                         .heightIn(min = maxHeight)
-                        .padding(horizontal = 20.dp, vertical = 12.dp),
+                        .padding(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 12.dp + LocalBottomBarInset.current),
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.SpaceBetween,
                 ) {
@@ -349,7 +350,7 @@ private fun InputLevel(levelDb: Double) {
 @Composable
 private fun MicError(reason: MicrophoneException.Reason, onRetry: () -> Unit, modifier: Modifier) {
     Column(
-        modifier = modifier.fillMaxSize().padding(32.dp),
+        modifier = modifier.fillMaxSize().padding(bottom = LocalBottomBarInset.current).padding(32.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {

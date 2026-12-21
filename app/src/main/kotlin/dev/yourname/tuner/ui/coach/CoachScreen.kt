@@ -1,5 +1,6 @@
 package dev.yourname.tuner.ui.coach
 
+import dev.yourname.tuner.ui.components.LocalBottomBarInset
 import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.IntrinsicSize
@@ -104,7 +105,7 @@ fun CoachRoute(
     val colors = LocalTunerColors.current
     LazyColumn(
         Modifier.fillMaxSize().statusBarsPadding(),
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp + LocalBottomBarInset.current),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         item {

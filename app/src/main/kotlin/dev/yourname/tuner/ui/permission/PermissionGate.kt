@@ -1,5 +1,6 @@
 package dev.yourname.tuner.ui.permission
 
+import dev.yourname.tuner.ui.components.LocalBottomBarInset
 import android.Manifest
 import android.app.Activity
 import android.content.Context
@@ -98,7 +99,7 @@ private fun PermissionMessage(
     onAction: () -> Unit,
 ) {
     Column(
-        modifier = modifier.fillMaxSize().padding(32.dp),
+        modifier = modifier.fillMaxSize().padding(bottom = LocalBottomBarInset.current).padding(32.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
