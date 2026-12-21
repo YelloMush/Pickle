@@ -267,7 +267,7 @@ fun MetronomeDots(beat: Long) {
         repeat(4) { i ->
             val on = (beat % 4).toInt() == i
             val color by animateColorAsState(
-                if (on) (if (i == 0) colors.root else colors.seventh) else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.15f),
+                if (on) (if (i == 0) colors.root else MaterialTheme.colorScheme.primary) else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.15f),
                 label = "beat",
             )
             Box(Modifier.size(if (on) 22.dp else 16.dp).clip(CircleShape).background(color))

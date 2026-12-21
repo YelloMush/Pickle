@@ -115,7 +115,7 @@ private val TABS = listOf(
 @Composable
 private fun FloatingTabBar(isSelected: (Tab) -> Boolean, onSelect: (Tab) -> Unit) {
     val c = LocalTunerColors.current
-    val bar = if (c.isDark) Color(0xFF2C2936) else c.ink
+    val bar = if (c.isDark) Color(0xFF1C1C1C) else c.ink
     val accents = listOf(c.pastel.lilac, c.pastel.yellow, c.pastel.mint)
     Box(Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 24.dp, vertical = 10.dp)) {
         Row(
@@ -238,6 +238,7 @@ fun TunerNavHost() {
                         onOpenPath = { nav.navigate(PathDestination) { launchSingleTop = true } },
                         onLevelCheck = { nav.navigate(OnboardingDestination(redo = true)) { launchSingleTop = true } },
                         onAllExercises = { nav.navigate(ExercisesDestination) { launchSingleTop = true } },
+                        onOpenSettings = { nav.navigate(SettingsDestination) { launchSingleTop = true } },
                     )
                 }
                 composable<PathDestination> {
@@ -272,6 +273,7 @@ fun TunerNavHost() {
                         onPlayProgression = { progressionId, keyPc ->
                             nav.navigate(ChordDrillDestination(progressionId = progressionId, keyPc = keyPc))
                         },
+                        onOpenSettings = { nav.navigate(SettingsDestination) { launchSingleTop = true } },
                     )
                 }
                 composable<ExercisesDestination> {

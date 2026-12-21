@@ -1,5 +1,6 @@
 package dev.yourname.tuner.ui
 
+import androidx.compose.ui.test.performScrollToIndex
 import android.Manifest
 import android.app.Application
 import android.graphics.Bitmap
@@ -161,6 +162,17 @@ class ScreenshotTest {
         compose.onNodeWithText("Scales").performClick()
         compose.waitUntil(5_000) { compose.exists("A Minor pentatonic") }
         shoot("5-learn-scales")
+
+        // Dark mode: switch the setting live and look at Practice and Learn again.
+        val app = ApplicationProvider.getApplicationContext<Application>() as TunerApp
+        runBlocking { app.container.settingsRepository.setThemeMode(ThemeMode.Dark) }
+        compose.waitForIdle()
+        shoot("5b-learn-scales-dark")
+        compose.onNodeWithText("Practice").performClick()
+        compose.waitUntil(5_000) { compose.exists("Your path") } // the tab keeps its scroll position
+        compose.onNode(hasScrollToNodeAction()).performScrollToIndex(0)
+        compose.waitUntil(5_000) { compose.exists("Today's practice") }
+        shoot("2b-practice-dark")
     }
 
     /** The tuner needs live audio, so render its content with a fixed reading. */

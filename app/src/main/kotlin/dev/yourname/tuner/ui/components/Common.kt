@@ -108,11 +108,10 @@ fun Pill(text: String, color: Color, modifier: Modifier = Modifier) {
 
 @Composable
 fun GradientBar(progress: Float, modifier: Modifier = Modifier, height: Int = 8) {
-    val colors = LocalTunerColors.current
     Box(modifier.fillMaxWidth().height(height.dp).clip(RoundedCornerShape(50)).background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.1f))) {
         Box(
             Modifier.fillMaxWidth(progress.coerceIn(0f, 1f)).height(height.dp).clip(RoundedCornerShape(50))
-                .background(Brush.horizontalGradient(listOf(colors.seventh, colors.root))),
+                .background(MaterialTheme.colorScheme.primary),
         )
     }
 }
