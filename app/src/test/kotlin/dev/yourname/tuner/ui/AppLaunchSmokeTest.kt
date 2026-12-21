@@ -142,6 +142,7 @@ class AppLaunchSmokeTest {
         compose.onNodeWithText("Practice").performClick()
         compose.waitUntil(timeoutMillis = 5_000) { compose.onAllNodesWithTextExists("Today's practice") }
         compose.onNodeWithText("Take the level check").assertExists()
+        compose.onNodeWithContentDescription("Settings").assertExists() // reachable from every tab, not only Tune
 
         // A listened exercise from the full list → practice with the fretboard.
         compose.onNodeWithContentDescription("All exercises").performClick()
@@ -157,6 +158,7 @@ class AppLaunchSmokeTest {
         compose.waitUntil(timeoutMillis = 5_000) { compose.onAllNodesWithTextExists("Learn") }
         compose.onNodeWithText("Learn").performClick()
         compose.waitUntil(timeoutMillis = 5_000) { compose.onAllNodesWithTextExists("Start with these") }
+        compose.onNodeWithContentDescription("Settings").assertExists()
         compose.onNodeWithText("Scales").performClick()
         compose.waitUntil(timeoutMillis = 5_000) { compose.onAllNodesWithTextExists("Key (the home note)") }
         compose.onAllNodes(hasScrollToNodeAction()).onFirst().performScrollToNode(hasText("A Minor pentatonic"))

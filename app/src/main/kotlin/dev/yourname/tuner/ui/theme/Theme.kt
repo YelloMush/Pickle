@@ -99,27 +99,31 @@ private val LightScheme: ColorScheme = lightColorScheme(
     outlineVariant = Color(0xFFE8E1D2),
 )
 
+// Dark mode is neutral black/grey (no purple tint); pastels and status colours carry the colour.
+private val DarkBg = Color(0xFF0A0A0A)
+private val DarkPaper = Color(0xFF1A1A1A)
+
 private val DarkScheme: ColorScheme = darkColorScheme(
     primary = Color(0xFFF6F0E3),
     onPrimary = Ink,
-    primaryContainer = Color(0xFF3A3550),
+    primaryContainer = Color(0xFF2A2A2A),
     onPrimaryContainer = Color(0xFFF6F0E3),
     secondary = Color(0xFFFF8DB8),
     onSecondary = Ink,
-    secondaryContainer = Color(0xFF5A2A40),
-    onSecondaryContainer = Color(0xFFFFD9E6),
+    secondaryContainer = Color(0xFF2E2E2E),
+    onSecondaryContainer = Color(0xFFF6F0E3),
     tertiary = Color(0xFF7FE0C3),
     onTertiary = Ink,
-    background = Color(0xFF14121A),
+    background = DarkBg,
     onBackground = Color(0xFFF6F0E3),
-    surface = Color(0xFF14121A),
+    surface = DarkBg,
     onSurface = Color(0xFFF6F0E3),
-    surfaceVariant = Color(0xFF2A2733),
-    onSurfaceVariant = Color(0xFFBDB6C8),
-    surfaceContainer = Color(0xFF22202B),
-    surfaceContainerHigh = Color(0xFF2A2733),
-    outline = Color(0xFF4A4656),
-    outlineVariant = Color(0xFF34313E),
+    surfaceVariant = Color(0xFF262626),
+    onSurfaceVariant = Color(0xFFB5B5B5),
+    surfaceContainer = DarkPaper,
+    surfaceContainerHigh = Color(0xFF262626),
+    outline = Color(0xFF4A4A4A),
+    outlineVariant = Color(0xFF2E2E2E),
 )
 
 private val LightPastels = Pastels(
@@ -148,9 +152,9 @@ private val LightTunerColors = TunerColors(
 private val DarkTunerColors = TunerColors(
     inTune = Color(0xFF4FD68E), close = Color(0xFFFFC145), off = Color(0xFFFF6B70),
     root = Color(0xFFFF6FA5), third = Color(0xFF4FD8B8), fifth = Color(0xFFFFB627),
-    seventh = Color(0xFFA99CFF), other = Color(0xFF9C97A8),
-    backgroundGradient = listOf(Color(0xFF14121A), Color(0xFF14121A)),
-    glass = Color(0xFF22202B),
+    seventh = Color(0xFFA99CFF), other = Color(0xFF9E9E9E),
+    backgroundGradient = listOf(DarkBg, DarkBg),
+    glass = DarkPaper,
     heroGradient = listOf(DarkPastels.lilac, DarkPastels.pink),
     isDark = true,
     pastel = DarkPastels,

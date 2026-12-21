@@ -1,5 +1,6 @@
 package dev.yourname.tuner.ui.coach
 
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -90,6 +91,7 @@ fun CoachRoute(
     onOpenPath: () -> Unit,
     onLevelCheck: () -> Unit,
     onAllExercises: () -> Unit,
+    onOpenSettings: () -> Unit,
     viewModel: CoachViewModel = viewModel(factory = CoachViewModel.Factory),
 ) {
     val ui by viewModel.ui.collectAsStateWithLifecycle()
@@ -116,8 +118,8 @@ fun CoachRoute(
                     DisplayTitle("Ready", "to play?")
                 }
                 HelpButton(round = true)
-                Spacer(Modifier.width(8.dp))
-                RoundIconButton(R.drawable.ic_list, "All exercises", onAllExercises)
+                RoundIconButton(R.drawable.ic_list, "All exercises", onAllExercises, Modifier.padding(end = 8.dp))
+                RoundIconButton(R.drawable.ic_settings, stringResource(R.string.settings), onOpenSettings)
             }
         }
         if (!ui.hasLevelCheck && path.lessonsDone < 3) {

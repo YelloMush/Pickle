@@ -1,5 +1,7 @@
 package dev.yourname.tuner.ui.explore
 
+import androidx.compose.ui.res.stringResource
+import dev.yourname.tuner.ui.components.RoundIconButton
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.selection.selectable
@@ -122,6 +124,7 @@ private fun levelOf(type: ScaleType) = when (type.id) {
 fun ExploreRoute(
     onPractice: (scaleTypeId: String, rootPc: Int, position: Int) -> Unit,
     onPlayProgression: (progressionId: String, keyPc: Int) -> Unit,
+    onOpenSettings: () -> Unit = {},
     viewModel: ExploreViewModel = viewModel(factory = ExploreViewModel.Factory),
 ) {
     val tuning by viewModel.tuning.collectAsStateWithLifecycle()
@@ -137,6 +140,7 @@ fun ExploreRoute(
             ) {
                 DisplayTitle("Learn", "chords & scales", Modifier.weight(1f))
                 HelpButton()
+                RoundIconButton(R.drawable.ic_settings, stringResource(R.string.settings), onOpenSettings, Modifier.padding(end = 16.dp))
             }
         },
     ) { padding ->

@@ -76,8 +76,8 @@ routine             tune(1′) → new lesson → changes(2′) → strum(3′) 
 
 | Token | Light | Dark |
 |---|---|---|
-| background | cream `#FBF6EC` | `#14121A` |
-| paper (`glass`) | `#FFFFFF` | `#22202B` |
+| background | cream `#FBF6EC` | `#0A0A0A` (neutral, no tint) |
+| paper (`glass`) | `#FFFFFF` | `#1A1A1A` |
 | ink (text on pastels, pills) | `#17151F` | `#17151F` |
 | primary | ink | cream `#F6F0E3` |
 | pastels | yellow `F7DD72` · pink `F5BCD9` · lilac `C9C2FA` · mint `BFE6D6` · peach `FAD2B1` · coral `F6A39A` · sage `C6D79A` · sky `BCD2F5` | same hues, ~8 % deeper |
