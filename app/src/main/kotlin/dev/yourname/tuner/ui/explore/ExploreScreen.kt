@@ -1,5 +1,6 @@
 package dev.yourname.tuner.ui.explore
 
+import dev.yourname.tuner.ui.components.LocalBottomBarInset
 import androidx.compose.ui.res.stringResource
 import dev.yourname.tuner.ui.components.RoundIconButton
 import androidx.compose.foundation.background
@@ -210,7 +211,7 @@ private fun KeyPicker(rootPc: Int, onRoot: (Int) -> Unit, label: String) {
 
 @Composable
 private fun ChordsTab(keyPc: Int, onKey: (Int) -> Unit, onPlay: (String, Int) -> Unit) {
-    LazyColumn(contentPadding = PaddingValues(vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    LazyColumn(contentPadding = PaddingValues(top = 12.dp, bottom = 12.dp + LocalBottomBarInset.current), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item {
             Intro("A chord is a few notes strummed together. Most songs use just 3–4 chords, so learning a handful gets you playing real music.")
         }
@@ -295,7 +296,7 @@ private fun PatternTab(arpeggios: Boolean, tuning: Tuning, rootPc: Int, onRoot: 
     val positions = remember(tuning, rootPc, typeId) { Fretboard.positions(tuning.strings, rootPc, type) }
     val position = positions.firstOrNull { it.number == positionNumber }
 
-    LazyColumn(contentPadding = PaddingValues(top = 12.dp, bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    LazyColumn(contentPadding = PaddingValues(top = 12.dp, bottom = 24.dp + LocalBottomBarInset.current), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         item {
             Intro(
                 if (arpeggios) {

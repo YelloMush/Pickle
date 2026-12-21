@@ -1,5 +1,23 @@
 package dev.yourname.tuner.ui.navigation
 
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.width
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Brush
+import dev.yourname.tuner.ui.components.GlassState
+import dev.yourname.tuner.ui.components.LocalBottomBarInset
+import dev.yourname.tuner.ui.components.glassBackdrop
+import dev.yourname.tuner.ui.components.glassSource
+import dev.yourname.tuner.ui.components.rememberGlassState
 import androidx.annotation.DrawableRes
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.background
@@ -111,38 +129,62 @@ private val TABS = listOf(
     Tab(ExploreDestination, ExploreDestination::class, "Learn", R.drawable.ic_tab_explore),
 )
 
-/** Floating dark pill with three tabs; the selected one sits on its own pastel disc. */
+private val BarHeight = 64.dp
+private val BarMargin = 12.dp
+
+/**
+ * Floating glass capsule: the screen shows through, blurred ([glassBackdrop]), under a light tint.
+ * A lighter "lens" pill slides to the selected tab with a soft spring.
+ */
 @Composable
-private fun FloatingTabBar(isSelected: (Tab) -> Boolean, onSelect: (Tab) -> Unit) {
+private fun GlassTabBar(glass: GlassState, selectedIndex: Int, onSelect: (Tab) -> Unit, modifier: Modifier = Modifier) {
     val c = LocalTunerColors.current
-    val bar = if (c.isDark) Color(0xFF1C1C1C) else c.ink
-    val accents = listOf(c.pastel.lilac, c.pastel.yellow, c.pastel.mint)
-    Box(Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 24.dp, vertical = 10.dp)) {
-        Row(
-            Modifier.fillMaxWidth().height(72.dp).clip(CircleShape).background(bar).selectableGroup().padding(horizontal = 8.dp),
-            horizontalArrangement = Arrangement.SpaceEvenly,
-            verticalAlignment = Alignment.CenterVertically,
+    val onSurface = MaterialTheme.colorScheme.onSurface
+    val shape = CircleShape
+    // Without blur (Android 11 and older) the tint has to do all the work, so it's more opaque.
+    val tintAlpha = if (GlassState.blurSupported) 0.55f else 0.9f
+    val tint = if (c.isDark) Color(0xFF1E1E1E).copy(alpha = tintAlpha) else Color.White.copy(alpha = tintAlpha)
+    val rim = if (c.isDark) {
+        Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.22f), Color.White.copy(alpha = 0.04f)))
+    } else {
+        Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.95f), Color.White.copy(alpha = 0.35f)))
+    }
+    val lens = if (c.isDark) Color.White.copy(alpha = 0.14f) else onSurface.copy(alpha = 0.07f)
+    val lensPosition by animateFloatAsState(
+        selectedIndex.coerceAtLeast(0).toFloat(),
+        animationSpec = spring(dampingRatio = 0.72f, stiffness = 380f),
+        label = "lens",
+    )
+
+    Box(modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 28.dp, vertical = BarMargin)) {
+        BoxWithConstraints(
+            Modifier.fillMaxWidth().height(BarHeight)
+                .shadow(18.dp, shape, ambientColor = Color.Black.copy(alpha = 0.18f), spotColor = Color.Black.copy(alpha = 0.18f))
+                .clip(shape)
+                .glassBackdrop(glass, base = c.backgroundGradient.first())
+                .background(tint)
+                .border(1.dp, rim, shape)
+                .padding(5.dp),
         ) {
-            TABS.forEachIndexed { i, tab ->
-                val selected = isSelected(tab)
-                val disc by animateColorAsState(if (selected) accents[i] else Color.Transparent, label = "tab")
-                Column(
-                    Modifier.weight(1f).clip(CircleShape).selectable(selected = selected, role = Role.Tab) { onSelect(tab) }.padding(vertical = 6.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                ) {
-                    Box(Modifier.size(width = 52.dp, height = 34.dp).clip(CircleShape).background(disc), contentAlignment = Alignment.Center) {
-                        Icon(
-                            painterResource(tab.icon),
-                            contentDescription = null,
-                            tint = if (selected) c.ink else Color.White.copy(alpha = 0.75f),
-                            modifier = Modifier.size(22.dp),
-                        )
+            val slot = maxWidth / TABS.size
+            if (selectedIndex >= 0) {
+                Box(
+                    Modifier.offset(x = slot * lensPosition).width(slot).fillMaxHeight().clip(shape).background(lens),
+                )
+            }
+            Row(Modifier.fillMaxSize().selectableGroup(), verticalAlignment = Alignment.CenterVertically) {
+                TABS.forEachIndexed { i, tab ->
+                    val selected = i == selectedIndex
+                    val color by animateColorAsState(if (selected) onSurface else onSurface.copy(alpha = 0.55f), label = "tab")
+                    Column(
+                        Modifier.weight(1f).fillMaxHeight().clip(shape)
+                            .selectable(selected = selected, role = Role.Tab) { onSelect(tab) },
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.Center,
+                    ) {
+                        Icon(painterResource(tab.icon), contentDescription = null, tint = color, modifier = Modifier.size(22.dp))
+                        Text(tab.label, style = MaterialTheme.typography.labelSmall, color = color)
                     }
-                    Text(
-                        tab.label,
-                        style = MaterialTheme.typography.labelSmall,
-                        color = if (selected) accents[i] else Color.White.copy(alpha = 0.75f),
-                    )
                 }
             }
         }
@@ -204,22 +246,21 @@ fun TunerNavHost() {
         launchSingleTop = true
     }
 
+    val glass = rememberGlassState()
+    val navBarBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+    val barInset = if (showBar) BarHeight + BarMargin * 2 + navBarBottom else 0.dp
+    val selectedIndex = TABS.indexOfFirst { destination?.hasRoute(it.type) == true }
+
     GradientBackground {
         if (onboarded == null) return@GradientBackground
-        Scaffold(
-            containerColor = Color.Transparent,
-            // Each screen handles its own top inset; this Scaffold only reserves room for the bar.
-            contentWindowInsets = WindowInsets(0),
-            bottomBar = {
-                if (showBar) {
-                    FloatingTabBar(isSelected = { destination?.hasRoute(it.type) == true }, onSelect = { nav.openTab(it.route) })
-                }
-            },
-        ) { padding ->
+        // No Scaffold bottom bar: the content runs under the floating glass bar, and tab screens
+        // add [LocalBottomBarInset] to their own bottom padding.
+        Box(Modifier.fillMaxSize()) {
+            CompositionLocalProvider(LocalBottomBarInset provides barInset) {
             NavHost(
                 navController = nav,
                 startDestination = TunerDestination,
-                modifier = Modifier.padding(padding).consumeWindowInsets(padding),
+                modifier = Modifier.fillMaxSize().glassSource(glass),
             ) {
                 composable<TunerDestination> {
                     // Runs once the graph exists (inside the NavHost), so navigate() is safe here.
@@ -298,6 +339,10 @@ fun TunerNavHost() {
                 composable<TuningEditorDestination> {
                     TuningEditorRoute(onDone = { nav.navigateUp() })
                 }
+            }
+            }
+            if (showBar) {
+                GlassTabBar(glass, selectedIndex, onSelect = { nav.openTab(it.route) }, Modifier.align(Alignment.BottomCenter))
             }
         }
     }

@@ -121,7 +121,8 @@ class AppLaunchSmokeTest {
 
         // Open the lesson from the path, complete it, then go straight on to the next one (strumming).
         compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("See the whole path", substring = true))
-        compose.onAllNodes(hasText("Tune up")).onLast().performClick() // the row in the stage card
+        compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Tune up")) // the row in the stage card
+        compose.onAllNodes(hasText("Tune up")).onLast().performClick()
         compose.waitUntil(timeoutMillis = 5_000) { compose.onAllNodesWithTextExists("Open the tuner") }
         compose.onNodeWithText("Done: all six strings are green").performScrollTo().performClick()
         compose.waitUntil(timeoutMillis = 5_000) { compose.onAllNodesWithTextExists("Lesson complete") }
