@@ -72,6 +72,40 @@ routine             tune(1′) → new lesson → changes(2′) → strum(3′) 
                     first two always; rest added in order while Σ minutes ≤ daily budget
 ```
 
+## Momentum: points, streak, feed (`Momentum`, `Feed`)
+
+```
+practice XP     xp = round(10 · min(e) · (0.5 + 0.5·q)) · 0.5ⁿ        n = repeats of e today
+                q ∈ [0,1] session score;  self-rated ⇒ q ≤ 0.7 (mic-checked earns more)
+bonuses         personal best +15, faster tempo +5 (mic-checked only), unlock +20,
+                lesson +10, all strings tuned +10/day, on-time check-in +10/day
+daily goal      G = 8 · minutesPerDay                    (15 min ⇒ 120 XP)
+streak          consecutive days with XP ≥ G; frozen days count
+freeze          +1 when streak ≡ 0 (mod 7) on reaching G, max 2;
+                on open: missed days k ≤ freezes ⇒ spend k, streak survives (idempotent)
+feed value      v(e) = base(e) · affinity · 0.7^skips · 1.25[behind goal] · 0.4^(times today)
+                base: new 0.8·zpd(d) │ due 0.3 + 1.2(1 − R) │ m∈[0.3,0.8) 1 − |m − 0.6| │ else 0.1
+                10 % of slots: a random eligible item (hash(day·31 + k)), tagged "Something different"
+feed cap        empty once XP ≥ 2G: a stopping point, spaced practice beats one long session
+```
+
+Rewards only come from playing; there are no random loot drops, no countdown timers and no
+infinite scroll. Today's new lesson stays in the routine once done (shown ✓) and the next one
+is offered at the top of "Keep going".
+
+## Daily guitar moment (`reminder/GuitarMoment.kt`)
+
+```
+window [s, e)   chosen in Settings (default 18:00–21:00, ≥ 30 min)
+moment(day)     s + floorMod(SplitMix64(epochDay), e − s)        same on every device restart
+alarm           AlarmManager.setAndAllowWhileIdle (inexact, no exact-alarm permission)
+fires           notify iff XP_today < G, then book tomorrow; rebooked on boot / update / TZ change
+on time         app opened in [moment, moment + 10 min) ⇒ +10 XP once
+```
+
+Needs POST_NOTIFICATIONS (asked when the toggle is switched on, Android 13+) and
+RECEIVE_BOOT_COMPLETED. Still no INTERNET permission: everything is local.
+
 ## Design system (`ui/theme`, `ui/components/Pastel.kt`)
 
 | Token | Light | Dark |

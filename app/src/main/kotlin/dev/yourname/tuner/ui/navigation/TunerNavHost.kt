@@ -1,5 +1,7 @@
 package dev.yourname.tuner.ui.navigation
 
+import androidx.compose.ui.unit.IntOffset
+import dev.yourname.tuner.ui.session.SessionRoute
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.border
@@ -92,6 +94,9 @@ import kotlin.reflect.KClass
 @Serializable data object ExploreDestination
 @Serializable data object ExercisesDestination
 @Serializable data object SettingsDestination
+
+/** Today's guided session: checklist, points, then the "keep going" feed. */
+@Serializable data object SessionDestination
 @Serializable data object TuningEditorDestination
 @Serializable data object PathDestination
 @Serializable data class LessonDestination(val lessonId: String)
@@ -169,7 +174,7 @@ private fun GlassTabBar(glass: GlassState, selectedIndex: Int, onSelect: (Tab) -
             val slot = maxWidth / TABS.size
             if (selectedIndex >= 0) {
                 Box(
-                    Modifier.offset(x = slot * lensPosition).width(slot).fillMaxHeight().clip(shape).background(lens),
+                    Modifier.offset { IntOffset((slot * lensPosition).roundToPx(), 0) }.width(slot).fillMaxHeight().clip(shape).background(lens),
                 )
             }
             Row(Modifier.fillMaxSize().selectableGroup(), verticalAlignment = Alignment.CenterVertically) {
@@ -230,7 +235,7 @@ fun NavHostController.run(action: RoutineAction) = when (action) {
 }
 
 @Composable
-fun TunerNavHost() {
+fun TunerNavHost(openSession: Boolean = false, onSessionOpened: () -> Unit = {}) {
     val coach = (LocalContext.current.applicationContext as TunerApp).container.coachRepository
     // The first read decides whether to show the level check; null while DataStore loads (a few ms).
     val onboarded by produceState<Boolean?>(null) { value = coach.state.first().onboarded }
@@ -279,6 +284,15 @@ fun TunerNavHost() {
                         onOpenPath = { nav.navigate(PathDestination) { launchSingleTop = true } },
                         onLevelCheck = { nav.navigate(OnboardingDestination(redo = true)) { launchSingleTop = true } },
                         onAllExercises = { nav.navigate(ExercisesDestination) { launchSingleTop = true } },
+                        onOpenSettings = { nav.navigate(SettingsDestination) { launchSingleTop = true } },
+                        onOpenSession = { nav.navigate(SessionDestination) { launchSingleTop = true } },
+                    )
+                }
+                composable<SessionDestination> {
+                    SessionRoute(
+                        onBack = { nav.navigateUp() },
+                        onRun = nav::run,
+                        onStartFeed = { card -> nav.startExercise(card.exercise, card.tempo, root = null) },
                         onOpenSettings = { nav.navigate(SettingsDestination) { launchSingleTop = true } },
                     )
                 }
@@ -340,6 +354,16 @@ fun TunerNavHost() {
                     TuningEditorRoute(onDone = { nav.navigateUp() })
                 }
             }
+            }
+            // From the guitar-moment notification: open today's session once the graph is ready
+            // (not over the first-launch level check).
+            LaunchedEffect(openSession, onboarded) {
+                if (openSession && onboarded == true) {
+                    nav.currentBackStackEntryFlow.first()
+                    nav.openTab(CoachDestination)
+                    nav.navigate(SessionDestination) { launchSingleTop = true }
+                    onSessionOpened()
+                }
             }
             if (showBar) {
                 GlassTabBar(glass, selectedIndex, onSelect = { nav.openTab(it.route) }, Modifier.align(Alignment.BottomCenter))

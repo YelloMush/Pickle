@@ -93,6 +93,7 @@ fun CoachRoute(
     onLevelCheck: () -> Unit,
     onAllExercises: () -> Unit,
     onOpenSettings: () -> Unit,
+    onOpenSession: () -> Unit = {},
     viewModel: CoachViewModel = viewModel(factory = CoachViewModel.Factory),
 ) {
     val ui by viewModel.ui.collectAsStateWithLifecycle()
@@ -112,7 +113,7 @@ fun CoachRoute(
             Row(verticalAlignment = Alignment.Top) {
                 Column(Modifier.weight(1f)) {
                     Text(
-                        if (profile.streakDays > 0) "Hi there 👋  ${profile.streakDays}-day streak" else "Hi there 👋",
+                        ui.today?.streak?.takeIf { it > 0 }?.let { "Hi there 👋  🔥 $it-day streak" } ?: "Hi there 👋",
                         style = MaterialTheme.typography.bodyLarge,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -126,7 +127,7 @@ fun CoachRoute(
         if (!ui.hasLevelCheck && path.lessonsDone < 3) {
             item { LevelCheckCard(onLevelCheck) }
         }
-        item { TodayHero(ui, profile, path) }
+        item { TodayHero(ui, profile, path, onOpenSession) }
         if (ui.tuning.strings != dev.yourname.tuner.dsp.Tunings.STANDARD.strings) {
             item {
                 Text(
@@ -233,13 +234,14 @@ fun InkButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, 
 }
 
 /** Today at a glance: where you are (stage or level) and a ring for today's steps. */
+/** Today at a glance: points ring toward the daily goal, the week, and a tap into the guided session. */
 @Composable
-private fun TodayHero(ui: CoachUi, profile: SkillProfile, path: PathProgress) {
+private fun TodayHero(ui: CoachUi, profile: SkillProfile, path: PathProgress, onOpen: () -> Unit) {
     val colors = LocalTunerColors.current
-    val total = ui.routine.size.coerceAtLeast(1)
-    val done = ui.routine.count { it.key in ui.doneToday }
+    val today = ui.today ?: return
     val minutes = ui.routine.sumOf { it.minutes }
-    PastelCard(colors.pastel.lilac, Modifier.fillMaxWidth(), padding = 20.dp) {
+    val done = ui.routine.count { it.key in ui.doneToday }
+    PastelCard(colors.pastel.lilac, Modifier.fillMaxWidth(), onClick = onOpen, onClickLabel = "Open today's session", padding = 20.dp) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 val stage = path.stage
@@ -249,26 +251,25 @@ private fun TodayHero(ui: CoachUi, profile: SkillProfile, path: PathProgress) {
                     color = inkMuted(),
                 )
                 Text("Today's practice", style = MaterialTheme.typography.headlineMedium)
-                Text("About $minutes min · ${ui.routine.size} steps", style = MaterialTheme.typography.bodyLarge)
-                if (stage != null) {
-                    val n = path.stageDone(stage)
-                    Text("$n of ${stage.lessons.size} lessons in this stage", style = MaterialTheme.typography.bodySmall, color = inkMuted())
-                } else {
-                    Text(
-                        if (profile.level >= 10) "Top level reached" else "${(profile.levelProgress * 100).toInt()} % of the way to level ${profile.level + 1}",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = inkMuted(),
-                    )
-                }
+                Text("About $minutes min · $done of ${ui.routine.size} steps", style = MaterialTheme.typography.bodyLarge)
+                Text(
+                    if (today.goalReached) "Daily goal reached 🎉" else "${today.goal - today.xp} XP to today's goal",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = inkMuted(),
+                )
             }
             Spacer(Modifier.width(12.dp))
-            ProgressRing(done.toFloat() / total, size = 96.dp, track = Color.White.copy(alpha = 0.6f)) {
+            ProgressRing(today.fraction, size = 96.dp, track = Color.White.copy(alpha = 0.6f)) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text("$done/$total", style = MaterialTheme.typography.titleLarge, color = colors.ink)
-                    Text("done", style = MaterialTheme.typography.labelSmall, color = colors.ink.copy(alpha = 0.7f))
+                    Text("${today.xp}", style = MaterialTheme.typography.titleLarge, color = colors.ink)
+                    Text("/ ${today.goal} XP", style = MaterialTheme.typography.labelSmall, color = colors.ink.copy(alpha = 0.7f))
                 }
             }
         }
+        Spacer(Modifier.height(14.dp))
+        WeekStrip(today.week, onPastel = true)
+        Spacer(Modifier.height(14.dp))
+        TileAction(if (done == 0) "Start today's session" else if (today.goalReached) "Open today's session" else "Continue today's session")
     }
 }
 
@@ -281,17 +282,7 @@ private fun RoutineTile(
     onSkip: (() -> Unit)?,
     modifier: Modifier = Modifier,
 ) {
-    val p = LocalTunerColors.current.pastel
-    val (color, icon) = when (item.label) {
-        "Warm up" -> p.yellow to R.drawable.ic_tab_tune
-        "New today" -> p.pink to R.drawable.ic_book
-        "Chord switching", "Chords" -> p.mint to R.drawable.ic_swap
-        "Strumming" -> p.peach to R.drawable.ic_rhythm
-        "Play along" -> p.sky to R.drawable.ic_song
-        "Review", "Refresh" -> p.coral to R.drawable.ic_refresh
-        "Riff skills", "Finger warm-up" -> p.sage to R.drawable.ic_tab_explore
-        else -> p.lilac to R.drawable.ic_play
-    }
+    val (color, icon) = routineStyle(item.label)
     PastelCard(color, modifier.heightIn(min = 184.dp), onClick = onStart, onClickLabel = "Start ${item.title}", padding = 16.dp) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Box(

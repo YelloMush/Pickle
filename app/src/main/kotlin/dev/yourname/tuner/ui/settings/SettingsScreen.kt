@@ -1,5 +1,21 @@
 package dev.yourname.tuner.ui.settings
 
+import android.Manifest
+import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Switch
+import androidx.compose.material3.TimePicker
+import androidx.compose.material3.rememberTimePickerState
+import androidx.compose.ui.platform.LocalContext
+import dev.yourname.tuner.coach.Momentum
+import dev.yourname.tuner.data.SettingsRepository
+import dev.yourname.tuner.reminder.GuitarMoment
+import dev.yourname.tuner.ui.theme.LocalTunerColors
+import java.time.LocalTime
+import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Column
@@ -67,6 +83,17 @@ fun SettingsRoute(
     ) { padding ->
         val current = state ?: return@Scaffold // first DataStore read takes a few ms
         LazyColumn(Modifier.padding(padding), contentPadding = PaddingValues(16.dp)) {
+            item {
+                ReminderSection(
+                    on = current.settings.reminderOn,
+                    start = current.settings.reminderStart,
+                    end = current.settings.reminderEnd,
+                    onToggle = viewModel::setReminder,
+                    onWindow = viewModel::setReminderWindow,
+                )
+            }
+            item { HorizontalDivider(Modifier.padding(vertical = 16.dp)) }
+
             item { SectionTitle(R.string.your_level) }
             item {
                 Text(
@@ -188,3 +215,79 @@ private fun TuningRow(tuning: Tuning, selected: Boolean, onSelect: () -> Unit, o
         }
     }
 }
+
+/**
+ * Daily "guitar moment": on/off plus the window. Turning it on asks for the notification
+ * permission (Android 13+) first; if that's refused, it stays off and says why.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun ReminderSection(on: Boolean, start: Int, end: Int, onToggle: (Boolean) -> Unit, onWindow: (Int, Int) -> Unit) {
+    val context = LocalContext.current
+    var blocked by remember { mutableStateOf(false) }
+    var editing by remember { mutableStateOf<Boolean?>(null) } // true = start, false = end
+    val askPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        blocked = !granted
+        if (granted) onToggle(true)
+    }
+    Text("Daily guitar moment", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(bottom = 8.dp))
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f)) {
+            Text("Remind me once a day", style = MaterialTheme.typography.bodyLarge)
+            Text(
+                "At a different time each day inside your window. Open the app within ${Momentum.ON_TIME_MINUTES} min for +${Momentum.ON_TIME_BONUS} XP. No reminder once today's goal is done.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        Spacer(Modifier.width(12.dp))
+        Switch(
+            checked = on,
+            onCheckedChange = { want ->
+                when {
+                    !want -> onToggle(false)
+                    GuitarMoment.canNotify(context) -> { blocked = false; onToggle(true) }
+                    Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU -> askPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+                    else -> blocked = true
+                }
+            },
+        )
+    }
+    if (blocked) {
+        Text(
+            "Notifications are blocked for this app. Allow them in Android settings, then turn this on again.",
+            style = MaterialTheme.typography.bodySmall,
+            color = LocalTunerColors.current.off,
+            modifier = Modifier.padding(top = 4.dp),
+        )
+    }
+    if (on) {
+        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 8.dp)) {
+            Text("Between", style = MaterialTheme.typography.bodyLarge)
+            TextButton(onClick = { editing = true }) { Text(clock(start), style = MaterialTheme.typography.titleMedium) }
+            Text("and", style = MaterialTheme.typography.bodyLarge)
+            TextButton(onClick = { editing = false }) { Text(clock(end), style = MaterialTheme.typography.titleMedium) }
+        }
+    }
+    editing?.let { isStart ->
+        val initial = if (isStart) start else end % (24 * 60)
+        val picker = rememberTimePickerState(initial / 60, initial % 60, android.text.format.DateFormat.is24HourFormat(context))
+        AlertDialog(
+            onDismissRequest = { editing = null },
+            title = { Text(if (isStart) "Earliest time" else "Latest time") },
+            text = { TimePicker(state = picker) },
+            confirmButton = {
+                TextButton(onClick = {
+                    val m = picker.hour * 60 + picker.minute
+                    if (isStart) onWindow(m, maxOf(end, m + SettingsRepository.MIN_WINDOW)) else onWindow(minOf(start, maxOf(0, (if (m == 0) 24 * 60 else m) - SettingsRepository.MIN_WINDOW)), if (m == 0) 24 * 60 else m)
+                    editing = null
+                }) { Text("OK") }
+            },
+            dismissButton = { TextButton(onClick = { editing = null }) { Text("Cancel") } },
+        )
+    }
+}
+
+private fun clock(minute: Int): String =
+    LocalTime.of((minute / 60) % 24, minute % 60).format(DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT))
+

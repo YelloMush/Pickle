@@ -10,6 +10,8 @@ import dev.yourname.tuner.coach.LearnerProfile
 import dev.yourname.tuner.coach.ExerciseCatalog
 import dev.yourname.tuner.coach.PracticeTime
 import dev.yourname.tuner.coach.Rating
+import dev.yourname.tuner.coach.Momentum
+import dev.yourname.tuner.coach.XpKind
 import dev.yourname.tuner.coach.SessionOutcome
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -77,6 +79,31 @@ class CoachRepositoryTest {
         assertEquals(1, repo.state.first().skills.getValue(exercise.id).sessions)
 
         repo.reset()
+        assertEquals(CoachState(), repo.state.first())
+    }
+
+    @Test
+    fun `sessions, lessons and tune-ups earn points that are saved with the state`() = runTest {
+        val repo = CoachRepository(MemoryStore(), clock = { day0 })
+        val update = repo.record(ExerciseCatalog.byId("changes_Em_Am")!!, SessionOutcome.ChordChanges(30))
+        assertTrue(update.xp.any { it.kind == XpKind.Practice && it.points > 0 })
+        repo.completeLesson("basics_parts")
+        repo.completeLesson("basics_parts") // twice: points once
+        assertEquals(Momentum.TUNE_XP, repo.awardTune().events.single().points)
+        assertTrue(repo.awardTune().events.isEmpty())
+
+        val state = repo.state.first()
+        assertEquals(update.xp.sumOf { it.points } + Momentum.LESSON_XP + Momentum.TUNE_XP, Momentum.xpOn(state, day0.epochDay))
+        assertEquals(update.state.xpLog, update.xp) // the update carries the saved state
+
+        val bytes = ByteArrayOutputStream().also { CoachStateSerializer.writeTo(state, it) }.toByteArray()
+        assertEquals(state, CoachStateSerializer.readFrom(ByteArrayInputStream(bytes)))
+    }
+
+    @Test
+    fun `check-in is a no-op without a reminder`() = runTest {
+        val repo = CoachRepository(MemoryStore(), clock = { day0 })
+        assertTrue(repo.checkIn(null).events.isEmpty())
         assertEquals(CoachState(), repo.state.first())
     }
 }

@@ -31,6 +31,7 @@ import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.CoroutineScope
 
 /** Settings that shape the display. Available even before the mic is granted. */
 data class TunerConfig(
@@ -51,6 +52,7 @@ class TunerViewModel(
     private val settingsRepository: SettingsRepository,
     tuningRepository: TuningRepository,
     private val coachRepository: CoachRepository,
+    private val writeScope: CoroutineScope,
 ) : ViewModel() {
 
     private val selectedMode = MutableStateFlow<TargetMode>(TargetMode.Auto)
@@ -118,9 +120,16 @@ class TunerViewModel(
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     private fun markTuned(tuningId: String, index: Int) {
+        val before = tunedState.value
         tunedState.update { t ->
             val base = if (t.tuningId == tuningId) t.strings else emptySet()
             if (index in base) t else Tuned(tuningId, base + index)
+        }
+        val after = tunedState.value
+        val all = config.value.tuning.strings.size
+        // Every string heard in tune: the day's tune-up points (the repository keeps it to once a day).
+        if (after != before && after.strings.size == all && after.tuningId == config.value.tuning.id) {
+            writeScope.launch { coachRepository.awardTune() }
         }
     }
 
@@ -156,6 +165,7 @@ class TunerViewModel(
                     container.settingsRepository,
                     container.tuningRepository,
                     container.coachRepository,
+                    container.appScope,
                 )
             }
         }

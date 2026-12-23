@@ -12,10 +12,7 @@ import dev.yourname.tuner.coach.DailyRoutine
 import dev.yourname.tuner.coach.LearningPath
 import dev.yourname.tuner.coach.PathProgress
 import dev.yourname.tuner.coach.Placement
-import dev.yourname.tuner.coach.RoutineAction
 import dev.yourname.tuner.coach.RoutineItem
-import java.time.Instant
-import java.time.ZoneId
 import dev.yourname.tuner.coach.Exercise
 import dev.yourname.tuner.coach.ExerciseCatalog
 import dev.yourname.tuner.coach.Recommendation
@@ -50,8 +47,10 @@ data class CoachUi(
     /** False until the level check was answered (it may have been skipped). */
     val hasLevelCheck: Boolean = true,
     val tips: List<String> = emptyList(),
-    /** Keys of routine items already practised today (for the progress ring and ✓ marks). */
+    /** Keys of routine items already practised today (for the ✓ marks). */
     val doneToday: Set<String> = emptySet(),
+    /** Points, goal, streak and week. */
+    val today: TodayProgress? = null,
 )
 
 class CoachViewModel(
@@ -69,16 +68,7 @@ class CoachViewModel(
         val profile = coach.profile(state, time)
         val standard = tuning.strings == Tunings.STANDARD.strings
         val routine = DailyRoutine.build(state, time, coach, standardTuning = standard)
-        fun today(ms: Long?) = ms != null &&
-            Instant.ofEpochMilli(ms).atZone(ZoneId.systemDefault()).toLocalDate().toEpochDay() == time.epochDay
-        val doneToday = routine.filter { item ->
-            when (val a = item.action) {
-                RoutineAction.Tune -> false
-                is RoutineAction.OpenLesson -> today(state.lessonsDone[a.lesson.id]) ||
-                    a.lesson.exerciseId?.let { id -> state.skills[id]?.takeIf { it.sessions > 0 }?.lastPracticedMs }.let(::today)
-                is RoutineAction.Start -> state.skills[a.exercise.id]?.takeIf { it.sessions > 0 }?.lastPracticedMs.let(::today)
-            }
-        }.map { it.key }.toSet()
+        val today = TodayProgress.of(state, routine, time)
         return CoachUi(
             loading = false,
             profile = profile,
@@ -86,7 +76,8 @@ class CoachViewModel(
             song = SongCatalog.suggest(state, tuning.id, profile.level, time.epochDay),
             tuning = tuning,
             routine = routine,
-            doneToday = doneToday,
+            doneToday = today.doneKeys,
+            today = today,
             path = LearningPath.progress(state),
             hasLevelCheck = state.learner != null,
             tips = state.learner?.let(Placement::tips).orEmpty(),
