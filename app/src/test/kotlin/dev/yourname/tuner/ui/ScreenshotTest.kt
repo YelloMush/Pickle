@@ -129,6 +129,16 @@ class ScreenshotTest {
 
         compose.waitUntil(5_000) { compose.exists("Today's practice") }
         shoot("2-practice-today")
+
+        compose.onNodeWithText("Today's practice").performClick()
+        compose.waitUntil(5_000) { compose.exists("Today's session") }
+        shoot("12-session")
+        compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Keep going"))
+        compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Picked for", substring = true))
+        shoot("12b-session-feed")
+        compose.onNode(hasScrollToNodeAction()).performScrollToIndex(0)
+        compose.onNodeWithContentDescription("Back").performClick()
+        compose.waitUntil(5_000) { compose.exists("Today's practice") }
         compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Your path"))
         compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("See the whole path", substring = true))
         shoot("3-practice-path")
@@ -173,6 +183,9 @@ class ScreenshotTest {
         compose.onNode(hasScrollToNodeAction()).performScrollToIndex(0)
         compose.waitUntil(5_000) { compose.exists("Today's practice") }
         shoot("2b-practice-dark")
+        compose.onNodeWithText("Today's practice").performClick()
+        compose.waitUntil(5_000) { compose.exists("Today's session") }
+        shoot("12c-session-dark")
     }
 
     /** The tuner needs live audio, so render its content with a fixed reading. */

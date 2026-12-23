@@ -7,6 +7,9 @@ import dev.yourname.tuner.coach.Coach
 import dev.yourname.tuner.coach.CoachState
 import dev.yourname.tuner.coach.CoachUpdate
 import dev.yourname.tuner.coach.Exercise
+import dev.yourname.tuner.coach.Award
+import dev.yourname.tuner.coach.Momentum
+import dev.yourname.tuner.coach.ReminderWindow
 import dev.yourname.tuner.coach.LearnerProfile
 import dev.yourname.tuner.coach.Placement
 import dev.yourname.tuner.coach.PracticeTime
@@ -50,10 +53,34 @@ class CoachRepository(
 
     fun now(): PracticeTime = clock()
 
+    /** Records a session and its points in one atomic write. */
     suspend fun record(exercise: Exercise, outcome: SessionOutcome): CoachUpdate {
         var update: CoachUpdate? = null
-        store.updateData { state -> coach.record(state, exercise, outcome, clock()).also { update = it }.state }
+        store.updateData { state ->
+            val time = clock()
+            val u = coach.record(state, exercise, outcome, time)
+            val award = Momentum.awardPractice(state, u, outcome, time)
+            update = u.copy(state = award.state, xp = award.events, goalReachedNow = award.goalReachedNow)
+            award.state
+        }
         return checkNotNull(update)
+    }
+
+    /** All strings locked in tune: tune-up points, once a day. */
+    suspend fun awardTune(): Award {
+        var award: Award? = null
+        store.updateData { s -> Momentum.awardTune(s, clock()).also { award = it }.state }
+        return checkNotNull(award)
+    }
+
+    /**
+     * Opening today's session: spends streak freezes on missed days and, within ten minutes of
+     * today's guitar moment, adds the on-time bonus. Writes only if something changed.
+     */
+    suspend fun checkIn(window: ReminderWindow?): Award {
+        var award: Award? = null
+        store.updateData { s -> Momentum.checkIn(s, clock(), window).also { award = it }.state }
+        return checkNotNull(award)
     }
 
     suspend fun skip(exercise: Exercise) {
@@ -63,7 +90,12 @@ class CoachRepository(
     /** Marks a read-type path lesson as done (exercise lessons complete from their scores). */
     suspend fun completeLesson(lessonId: String) {
         store.updateData { s ->
-            if (lessonId in s.lessonsDone) s else s.copy(lessonsDone = s.lessonsDone + (lessonId to clock().nowMs))
+            if (lessonId in s.lessonsDone) {
+                s
+            } else {
+                val time = clock()
+                Momentum.awardLesson(s.copy(lessonsDone = s.lessonsDone + (lessonId to time.nowMs)), lessonId, time).state
+            }
         }
     }
 
@@ -82,6 +114,9 @@ class CoachRepository(
     }
 
     companion object {
-        fun systemTime() = PracticeTime(System.currentTimeMillis(), LocalDate.now().toEpochDay())
+        fun systemTime(): PracticeTime {
+            val now = java.time.LocalDateTime.now()
+            return PracticeTime(System.currentTimeMillis(), now.toLocalDate().toEpochDay(), now.hour * 60 + now.minute)
+        }
     }
 }

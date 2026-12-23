@@ -136,6 +136,7 @@ fun CoachUpdateCard(update: CoachUpdate, modifier: Modifier = Modifier) {
     val colors = LocalTunerColors.current
     GlassCard(modifier.fillMaxWidth()) {
         Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            if (update.xp.isNotEmpty()) XpLine(update)
             val score = (update.score * 100).roundToInt()
             Text(
                 when {
@@ -174,3 +175,24 @@ fun CoachUpdateCard(update: CoachUpdate, modifier: Modifier = Modifier) {
 }
 
 fun pct(x: Double) = "${(x * 100).roundToInt()} %"
+
+/** "+28 XP" pill with what earned it, and a note when this pushed today over the goal. */
+@Composable
+private fun XpLine(update: CoachUpdate) {
+    val colors = LocalTunerColors.current
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.clip(RoundedCornerShape(50)).background(colors.pastel.yellow).padding(horizontal = 14.dp, vertical = 6.dp)) {
+            Text("+${update.xp.sumOf { it.points }} XP", style = MaterialTheme.typography.titleMedium, color = colors.ink)
+        }
+        Spacer(Modifier.width(10.dp))
+        Text(
+            update.xp.filter { it.kind != dev.yourname.tuner.coach.XpKind.Practice }.groupBy { it.kind }.entries
+                .joinToString(" · ") { (kind, list) -> "${kind.label} +${list.sumOf { it.points }}" },
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+    if (update.goalReachedNow) {
+        Text("🎉 Daily goal reached! Your streak is safe for today.", style = MaterialTheme.typography.titleSmall, color = colors.inTune)
+    }
+}

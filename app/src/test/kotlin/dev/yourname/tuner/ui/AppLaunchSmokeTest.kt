@@ -1,5 +1,7 @@
 package dev.yourname.tuner.ui
 
+import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.semantics.SemanticsActions
 import android.Manifest
 import android.app.Application
 import androidx.compose.ui.test.assertIsDisplayed
@@ -164,6 +166,31 @@ class AppLaunchSmokeTest {
         compose.waitUntil(timeoutMillis = 5_000) { compose.onAllNodesWithTextExists("Key (the home note)") }
         compose.onAllNodes(hasScrollToNodeAction()).onFirst().performScrollToNode(hasText("A Minor pentatonic"))
         compose.onNodeWithText("Intervals from the root: 1 ♭3 4 5 ♭7").assertExists()
+    }
+
+    @Test
+    fun todaysPractice_opensGuidedSession_andALessonEarnsPoints() {
+        scenario = ActivityScenario.launch(MainActivity::class.java)
+        skipLevelCheck(toTuner = false)
+
+        // The hero card opens the guided session: goal ring, week, steps with the next one expanded.
+        // Small test screen: the card's centre sits under the floating tab bar, so use its click action.
+        compose.onNodeWithText("Today's practice").performSemanticsAction(SemanticsActions.OnClick)
+        compose.waitUntil(timeoutMillis = 5_000) { compose.onAllNodesWithTextExists("Today's session") }
+        compose.onNodeWithText("Daily goal").assertExists()
+        compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Up next", substring = true))
+        compose.onNodeWithText("Tune up").assertExists() // step 1: tune, with its button
+
+        // Step 2, the first lesson, done out of order: points show up when we come back.
+        compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("How learning works here"))
+        compose.onNodeWithText("How learning works here").performClick()
+        compose.waitUntil(timeoutMillis = 5_000) { compose.onAllNodesWithTextExists("Got it") }
+        compose.onNodeWithText("Got it").performScrollTo().performClick()
+        compose.waitUntil(timeoutMillis = 5_000) { compose.onAllNodesWithTextExists("Lesson complete") }
+        compose.onNodeWithContentDescription("Back").performClick()
+        compose.waitUntil(timeoutMillis = 5_000) { compose.onAllNodes(hasText("+10 XP")).fetchSemanticsNodes().isNotEmpty() }
+        compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Lesson done +10", substring = true))
+        compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Your steps · 1 of", substring = true)) // the lesson stays, now ✓
     }
 
     private fun androidx.compose.ui.test.junit4.ComposeTestRule.onAllNodesWithTextExists(text: String) =

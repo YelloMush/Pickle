@@ -2,7 +2,10 @@ package dev.yourname.tuner.data
 
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.doublePreferencesKey
+import androidx.datastore.preferences.core.intPreferencesKey
+import dev.yourname.tuner.coach.ReminderWindow
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.stringPreferencesKey
@@ -20,7 +23,14 @@ data class Settings(
     val a4: Double = NoteMath.DEFAULT_A4,
     val themeMode: ThemeMode = ThemeMode.System,
     val tuningId: String = Tunings.STANDARD.id,
-)
+    /** Daily "guitar moment": one reminder at a random minute inside [reminderStart, reminderEnd). */
+    val reminderOn: Boolean = false,
+    val reminderStart: Int = 18 * 60,
+    val reminderEnd: Int = 21 * 60,
+) {
+    val reminderWindow: ReminderWindow?
+        get() = if (reminderOn) ReminderWindow(reminderStart, reminderEnd) else null
+}
 
 class SettingsRepository(private val dataStore: DataStore<Preferences>) {
 
@@ -33,6 +43,9 @@ class SettingsRepository(private val dataStore: DataStore<Preferences>) {
                 themeMode = prefs[THEME]?.let { name -> ThemeMode.entries.firstOrNull { it.name == name } }
                     ?: ThemeMode.System,
                 tuningId = prefs[TUNING_ID] ?: Tunings.STANDARD.id,
+                reminderOn = prefs[REMINDER_ON] ?: false,
+                reminderStart = (prefs[REMINDER_START] ?: 18 * 60).coerceIn(0, 24 * 60 - MIN_WINDOW),
+                reminderEnd = (prefs[REMINDER_END] ?: 21 * 60).coerceIn((prefs[REMINDER_START] ?: 18 * 60) + MIN_WINDOW, 24 * 60),
             )
         }
         .distinctUntilChanged()
@@ -49,9 +62,26 @@ class SettingsRepository(private val dataStore: DataStore<Preferences>) {
         dataStore.edit { it[TUNING_ID] = id }
     }
 
-    private companion object {
-        val A4 = doublePreferencesKey("a4_hz")
-        val THEME = stringPreferencesKey("theme_mode")
-        val TUNING_ID = stringPreferencesKey("tuning_id")
+    suspend fun setReminder(on: Boolean) {
+        dataStore.edit { it[REMINDER_ON] = on }
+    }
+
+    /** Window of at least [MIN_WINDOW] minutes; the end is pushed later if needed. */
+    suspend fun setReminderWindow(start: Int, end: Int) {
+        val s = start.coerceIn(0, 24 * 60 - MIN_WINDOW)
+        dataStore.edit {
+            it[REMINDER_START] = s
+            it[REMINDER_END] = end.coerceIn(s + MIN_WINDOW, 24 * 60)
+        }
+    }
+
+    companion object {
+        const val MIN_WINDOW = 30
+        private val REMINDER_ON = booleanPreferencesKey("reminder_on")
+        private val REMINDER_START = intPreferencesKey("reminder_start_min")
+        private val REMINDER_END = intPreferencesKey("reminder_end_min")
+        private val A4 = doublePreferencesKey("a4_hz")
+        private val THEME = stringPreferencesKey("theme_mode")
+        private val TUNING_ID = stringPreferencesKey("tuning_id")
     }
 }

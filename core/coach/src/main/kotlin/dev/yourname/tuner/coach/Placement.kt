@@ -182,16 +182,17 @@ object DailyRoutine {
         if (path.complete) return fit(listOf(tune) + coachPicks, budget, required = 3)
 
         val current = path.stage!!
+        val newLesson = todaysLesson(state, time, path)
         // Lessons reached so far: the open stages, plus anything already done (e.g. via the level check).
         val open = LearningPath.LESSONS.filter { LearningPath.stageOf(it.id)!!.number <= current.number || it.id in path.doneIds }
         fun start(e: Exercise) = RoutineAction.Start(e, state.skills[e.id]?.tempo ?: e.startTempo, null)
         fun practiceOf(pred: (ExerciseSpec) -> Boolean) =
-            open.filter { it.kind == LessonKind.Practice && it.id != path.next?.id && it.exercise?.spec?.let(pred) == true }
+            open.filter { it.kind == LessonKind.Practice && it.id != newLesson?.id && it.exercise?.spec?.let(pred) == true }
         fun started(l: Lesson) = l.id in path.doneIds || state.skills[l.exerciseId]?.sessions?.let { it > 0 } == true
 
         val items = mutableListOf<RoutineItem>()
-        if (path.next?.kind != LessonKind.Tune) items += tune
-        path.next?.let { items += RoutineItem("New today", it.title, it.summary, it.minutes, RoutineAction.OpenLesson(it)) }
+        if (newLesson?.kind != LessonKind.Tune) items += tune
+        newLesson?.let { items += RoutineItem("New today", it.title, it.summary, it.minutes, RoutineAction.OpenLesson(it)) }
 
         // One-minute changes: the started pair with the most room to improve.
         practiceOf { it is ExerciseSpec.ChordChanges }.filter(::started)
@@ -225,6 +226,18 @@ object DailyRoutine {
 
         val required = if (items.firstOrNull()?.action == RoutineAction.Tune) 2 else 1
         return fit(items.distinctBy { it.key }, budget, required)
+    }
+
+    /**
+     * Today's new lesson stays put for the whole day: once you finish it, it shows as done
+     * instead of being replaced by the next one (that one waits until tomorrow, or the feed).
+     */
+    fun todaysLesson(state: CoachState, time: PracticeTime, path: PathProgress = LearningPath.progress(state)): Lesson? {
+        val earnedToday = state.xpLog
+            .filter { it.day == time.epochDay && (it.kind == XpKind.Lesson || it.kind == XpKind.Practice) }
+            .map { it.ref }.toSet()
+        return LearningPath.LESSONS.firstOrNull { it.id in path.doneIds && (it.id in earnedToday || it.exerciseId in earnedToday) }
+            ?: path.next
     }
 
     private fun label(reason: Reason) = when (reason) {

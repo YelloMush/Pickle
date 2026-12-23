@@ -41,6 +41,11 @@ class SettingsViewModel(
 
     fun selectTuning(id: String) = launch { settingsRepository.setTuning(id) }
 
+    /** The alarm itself is (re)booked by the app when the saved window changes (see TunerApp). */
+    fun setReminder(on: Boolean) = launch { settingsRepository.setReminder(on) }
+
+    fun setReminderWindow(start: Int, end: Int) = launch { settingsRepository.setReminderWindow(start, end) }
+
     fun deleteTuning(id: String) = launch {
         tuningRepository.deleteCustom(id)
         if (state.value?.settings?.tuningId == id) settingsRepository.setTuning(Tunings.STANDARD.id)

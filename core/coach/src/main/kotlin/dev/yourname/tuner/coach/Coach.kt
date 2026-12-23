@@ -43,10 +43,18 @@ data class CoachState(
     val onboarded: Boolean = false,
     /** Read-type path lessons marked done → when (epoch ms). Exercise lessons are judged from [skills]. */
     val lessonsDone: Map<String, Long> = emptyMap(),
+    /** Points earned, most recent [Momentum.LOG_DAYS] days. */
+    val xpLog: List<XpEvent> = emptyList(),
+    /** Local epoch days on which the daily XP goal was reached. */
+    val goalDays: List<Long> = emptyList(),
+    /** Missed days covered by a streak freeze. */
+    val frozenDays: List<Long> = emptyList(),
+    /** Streak freezes in reserve (earned one per 7-day run, at most [Momentum.MAX_FREEZES]). */
+    val freezes: Int = 0,
 )
 
-/** Wall-clock time plus the local calendar day, injected so the coach stays testable. */
-data class PracticeTime(val nowMs: Long, val epochDay: Long)
+/** Wall-clock time plus the local calendar day (and minute of that day), injected so the coach stays testable. */
+data class PracticeTime(val nowMs: Long, val epochDay: Long, val minuteOfDay: Int = 0)
 
 // ---------------------------------------------------------------------------------------------
 // Inputs and outputs
@@ -74,6 +82,10 @@ data class CoachUpdate(
     val tempoAfter: Int,
     val nextReviewInDays: Double,
     val unlocked: List<Exercise>,
+    /** Points this session earned (filled in by [Momentum.awardPractice] via the repository). */
+    val xp: List<XpEvent> = emptyList(),
+    /** True if this session pushed today over the daily goal. */
+    val goalReachedNow: Boolean = false,
 )
 
 enum class Reason(val label: String) {
