@@ -194,6 +194,8 @@ Guitar Trainer & Tuner is free software, released under the [GNU GPL v3.0](LICEN
 You can use it, study it, change it and share it. If you share a changed version, it has to stay
 open source under the same license.
 
+Copyright © 2026 Somraj Sarkar
+
 The [Outfit](https://github.com/Outfitio/Outfit-Fonts) font is © The Outfit Project Authors,
 under the [SIL Open Font License 1.1](app/src/main/assets/licenses/outfit-OFL.txt).
 
