@@ -1,142 +1,187 @@
-# Guitar Tuner
+<div align="center">
 
-Ad-free, offline guitar tuner for Android. Kotlin + Jetpack Compose, Material 3.
-Only permission: microphone. No INTERNET permission (stripped in the manifest).
+<p>
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/readme/hero-dark.png">
+  <source media="(prefers-color-scheme: light)" srcset="docs/readme/hero-light.png">
+  <img src="docs/readme/hero-light.png" alt="Guitar Trainer & Tuner: tune up in seconds, then learn guitar with a coach that listens" width="100%">
+</picture>
+</p>
 
-## Modules
+<a href="https://github.com/YelloMush/Guitar-Trainer-Tuner/releases/latest"><img src="https://img.shields.io/github/v/release/YelloMush/Guitar-Trainer-Tuner?label=release&style=flat-square&labelColor=17151F&color=F7DD72" alt="Latest release"></a>
+<img src="https://img.shields.io/badge/Android-8.0%2B-BFE6D6?style=flat-square&labelColor=17151F&logo=android&logoColor=white" alt="Android 8.0+">
+<img src="https://img.shields.io/badge/ads-none-F5BCD9?style=flat-square&labelColor=17151F" alt="No ads">
+<img src="https://img.shields.io/badge/internet-not%20needed-C9C2FA?style=flat-square&labelColor=17151F" alt="Works offline">
+<img src="https://img.shields.io/badge/made%20with-Kotlin%20%2B%20Compose-FAD2B1?style=flat-square&labelColor=17151F&logo=kotlin&logoColor=white" alt="Kotlin and Jetpack Compose">
 
-| Module | Type | Contents |
-|---|---|---|
-| `:core:dsp` | Pure Kotlin/JVM | YIN pitch detector, noise gate, smoother, note math, tunings |
-| `:core:theory` | Pure Kotlin/JVM | Note spelling, scales/modes/arpeggios, fretboard positions + fingerings, chord shapes, progressions |
-| `:core:coach` | Pure Kotlin/JVM | Note-event detection, practice scoring, adaptive coach (mastery, tempo, spaced repetition, unlocks), songs |
-| `:app` | Android | AudioRecord capture, TunerEngine, DataStore repositories, ViewModels, Compose UI |
+<br><br>
 
-## Signal chain (`:core:dsp`)
+<a href="https://github.com/YelloMush/Guitar-Trainer-Tuner/releases/latest"><img src="https://img.shields.io/badge/Download%20the%20APK-17151F?style=for-the-badge&logo=android&logoColor=white" alt="Download the Android APK" height="40"></a>
 
-```
-PCM16 chunks ─► toFloatSamples ─► SlidingWindow(2784, hop 1024) ─► PitchPipeline
-                                                                    ├─ NoiseGate     (−45 / −50 dBFS hysteresis)
-                                                                    ├─ YinPitchDetector (W = 2048, 60–1200 Hz, θ = 0.10)
-                                                                    └─ PitchSmoother (median-5 → EMA α = 0.35, in cents)
-```
+[See it in action](#see-it-in-action) · [Features](#features) · [Screenshots](#screenshots) · [Get the app](#get-the-app) · [Roadmap](#roadmap)
 
-## App architecture
+</div>
 
-```
-AudioRecordCapture (IO) ─► TunerEngine (Default) ─► TunerViewModel ─► Compose
-   cold Flow<ShortArray>    Flow<PitchResult>        TunerSession → AudioState
-SettingsRepository / TuningRepository (DataStore) ─► TunerConfig (tuning, mode, A4)
-```
+## Why this app
 
-The mic is open only while the tuner screen collects `TunerViewModel.audio`
-(`WhileSubscribed(1 s)`); backgrounding the app releases it.
+Most tuner apps are a needle buried under ads, and most "learn guitar" apps want a subscription
+before you've played a single chord. This one is both, minus the annoying parts.
 
-## Coach model (`:core:coach`)
+Open it, pluck a string, and the needle tells you in plain words which way to turn the peg. Once
+you're in tune, it turns into a patient practice buddy: a short level check works out where you
+are, then every day you get a small, doable plan. The app listens through the mic, so it knows
+whether you actually nailed that chord change and adjusts tomorrow's plan to match.
 
-```
-mastery     m ← m + 0.35 (s − m)                       s = session score ∈ [0, 1]
-tempo       s ≥ 0.9 ∧ pace ≥ 0.9·target → +5 BPM;  s < 0.7 → −5 BPM
-memory      R(Δt) = exp(−Δt / S);  s ≥ 0.8: S ← S(1.5 + 1.5s) (≤ 90 d), else S/2;  review when R < 0.85
-unlock      all prerequisites m ≥ 0.7
-new items   zpd(d) = exp(−(d − (L + 1))² / 2)
-preference  affinity → 1.3 when practised (rate 0.1), → 0.7 when skipped (rate 0.2)
-level       L = 1 + Σ m·difficulty / 6  (≤ 10)
-```
+No ads, no account, no sign-up, no tracking. It doesn't even have permission to use the internet.
 
-Listened exercises: mic → `PitchResult` → `NoteEventDetector` → `PracticeTracker` → `PracticeResult`
-→ `Coach.record`. State persists as JSON (`coach.json`, DataStore).
+## See it in action
 
-## Beginner path (`LearningPath`, `Placement`, `DailyRoutine`)
+<table>
+<tr>
+<td align="center" width="33%"><img src="docs/readme/demo-tuner.gif" alt="Tuning three strings: the needle settles and each string turns green" width="250"></td>
+<td align="center" width="33%"><img src="docs/readme/demo-session.gif" alt="Opening today's session from the home screen and scrolling to the bonus practice" width="250"></td>
+<td align="center" width="33%"><img src="docs/readme/demo-levelcheck.gif" alt="The seven-question level check placing a player at stage 1" width="250"></td>
+</tr>
+<tr>
+<td align="center"><b>Tune up</b><br>Pluck a string, follow the needle until it goes green.</td>
+<td align="center"><b>Today's session</b><br>A short checklist with points, a streak and a daily goal.</td>
+<td align="center"><b>Level check</b><br>Seven quick questions, and you start at the right lesson.</td>
+</tr>
+</table>
 
-Structure follows the common order of beginner guitar courses: basics → two easy chords →
-one-minute changes → strumming → more open chords → songs → single notes. Lesson text is original.
+## Features
 
-| Stage | Content |
+**Tuning**
+
+- Pluck any string and the app finds which one it is, or tap a string to tune just that one.
+- A big needle plus plain words: "Tighten the string ↑", "Loosen a little ↓", "In tune ✓".
+  Within 5 cents counts as in tune.
+- Standard, Drop D, DADGAD, Open G and Half-step down, or make your own tuning.
+- Fine-tune the reference pitch (A4 from 430 to 450 Hz) if you play along with a band or a record.
+- Once all six strings are green, it suggests a song to play.
+
+**Learning path**
+
+- Six stages from "Before your first chord" to "Single notes and the blues", with 37 bite-sized
+  lessons in between.
+- Each lesson teaches one thing: where your fingers go, how to strum, how to switch chords.
+  Finish it and the next one opens.
+- Chord charts, finger numbers and tips that change depending on whether you play acoustic,
+  electric or nylon strings.
+
+**Daily practice**
+
+- Tap **Today's practice** and you get a step-by-step session sized to the time you have
+  (anywhere from 5 to 30 minutes).
+- Every exercise earns points toward a daily goal. Reach it and your streak grows. Miss a day? A
+  streak freeze, earned every 7 days, keeps the streak alive.
+- When you're done, **Keep going** picks the exercises that will help you most right now: new
+  stuff near your level, things you're about to forget, things you've almost got.
+- It tells you when to stop. Bonus practice ends at twice your goal, because your fingers learn
+  while you rest.
+- An optional daily reminder at a different time each day inside a window you pick. Show up
+  within 10 minutes for a bonus.
+
+**Practice that listens**
+
+- 47 exercises: finger warm-ups, scale runs, chord checks, chord switches against a timer,
+  strumming in time and play-alongs.
+- The mic checks your notes and timing, so the score is honest. The tempo goes up only when
+  you're ready.
+- Skills you haven't played in a while come back for a quick review before you forget them.
+
+**Learn**
+
+- A chord library with charts, plus 10 scales and 7 arpeggios drawn on the fretboard, in any key
+  and any position.
+- 8 common chord progressions you can practise in any key.
+- 28 song suggestions picked for the chords you already know.
+
+**Your phone, your data**
+
+- Everything stays on your phone. There's no server, so there's nothing to sign in to.
+- The microphone is only on while you're tuning or practising, and audio is never recorded or
+  saved.
+- Light and dark mode, and screen-reader labels on the controls.
+
+## Screenshots
+
+<table>
+<tr>
+<td><img src="docs/readme/screens/home.png" alt="Home: today's practice and the steps for the day" width="200"></td>
+<td><img src="docs/readme/screens/session.png" alt="Today's session: daily goal ring, streak and the next step" width="200"></td>
+<td><img src="docs/readme/screens/keep-going.png" alt="Keep going: bonus exercises picked for you" width="200"></td>
+<td><img src="docs/readme/screens/tuner.png" alt="Tuner: the string is too low, tighten it" width="200"></td>
+</tr>
+<tr>
+<td align="center">Home</td>
+<td align="center">Today's session</td>
+<td align="center">Keep going</td>
+<td align="center">Tuner</td>
+</tr>
+<tr>
+<td><img src="docs/readme/screens/path.png" alt="The whole learning path, six stages" width="200"></td>
+<td><img src="docs/readme/screens/lesson.png" alt="A chord lesson with a chart and finger tips" width="200"></td>
+<td><img src="docs/readme/screens/chord-check.png" alt="Chord check: the mic listens to your Em chord" width="200"></td>
+<td><img src="docs/readme/screens/strum.png" alt="Strumming in time with a beat" width="200"></td>
+</tr>
+<tr>
+<td align="center">Learning path</td>
+<td align="center">Chord lesson</td>
+<td align="center">Chord check</td>
+<td align="center">Strumming</td>
+</tr>
+<tr>
+<td><img src="docs/readme/screens/learn-chords.png" alt="Learn: chord library" width="200"></td>
+<td><img src="docs/readme/screens/learn-scales.png" alt="Learn: scales on the fretboard" width="200"></td>
+<td><img src="docs/readme/screens/tuner-dark.png" alt="Tuner in dark mode with a song suggestion" width="200"></td>
+<td><img src="docs/readme/screens/session-dark.png" alt="Today's session in dark mode" width="200"></td>
+</tr>
+<tr>
+<td align="center">Chords</td>
+<td align="center">Scales</td>
+<td align="center">Dark mode</td>
+<td align="center">Dark mode</td>
+</tr>
+</table>
+
+## Get the app
+
+| | How |
 |---|---|
-| 0 | Guitar parts, posture, tuning, chord charts, first down strums |
-| 1 | Em, Am · Em↔Am changes · play-along |
-| 2 | D, A, E · changes · down-up strumming · A–D–E |
-| 3 | G, C · changes · D-DU-UDU rhythm · G–C–D |
-| 4 | Dm · changes · four-chord loops · first songs |
-| 5 | Finger drill, minor pentatonic, E7/A7/D7, 12-bar blues → open-ended coach |
+| **Android 8.0 or newer** | Download the APK from the [latest release](https://github.com/YelloMush/Guitar-Trainer-Tuner/releases/latest), open it on your phone and allow "install unknown apps" when Android asks. |
+| **Build it yourself** | Clone the repo, open it in Android Studio and press Run. Or `./gradlew :app:installDebug` with your phone plugged in. Details in [How it's built](docs/ARCHITECTURE.md#build-and-test). |
+| **iPhone** | Not yet, sorry. |
 
-```
-stage k open        ⇔ all lessons of stages < k done
-Read/Tune done      ⇔ marked done
-ChordLearn done     ⇔ marked done ∨ best(check_c) ≥ 0.7        (mic check, string by string)
-Practice done       ⇔ best(exercise) ≥ pass                   (changes: pass ∈ {0.6, 0.67} of target)
-placement           known c → m(check_c) = 0.8;  changes a↔b known: InTime → best 1, Slowly → best = pass
-                    never lowers an existing record;  years ∧ 8 chords ∧ in time → path complete
-routine             tune(1′) → new lesson → changes(2′) → strum(3′) → play-along(3′) → review(2′) → riffs(4′) → coach(4′)
-                    first two always; rest added in order while Σ minutes ≤ daily budget
-```
+### What it asks for
 
-## Momentum: points, streak, feed (`Momentum`, `Feed`)
+| Permission | Why |
+|---|---|
+| Microphone | To hear your guitar. Only while the tuner or an exercise is open; nothing is recorded. |
+| Notifications | Only if you turn on the daily reminder. |
+| Run at startup | So the daily reminder survives a phone restart. |
 
-```
-practice XP     xp = round(10 · min(e) · (0.5 + 0.5·q)) · 0.5ⁿ        n = repeats of e today
-                q ∈ [0,1] session score;  self-rated ⇒ q ≤ 0.7 (mic-checked earns more)
-bonuses         personal best +15, faster tempo +5 (mic-checked only), unlock +20,
-                lesson +10, all strings tuned +10/day, on-time check-in +10/day
-daily goal      G = 8 · minutesPerDay                    (15 min ⇒ 120 XP)
-streak          consecutive days with XP ≥ G; frozen days count
-freeze          +1 when streak ≡ 0 (mod 7) on reaching G, max 2;
-                on open: missed days k ≤ freezes ⇒ spend k, streak survives (idempotent)
-feed value      v(e) = base(e) · affinity · 0.7^skips · 1.25[behind goal] · 0.4^(times today)
-                base: new 0.8·zpd(d) │ due 0.3 + 1.2(1 − R) │ m∈[0.3,0.8) 1 − |m − 0.6| │ else 0.1
-                10 % of slots: a random eligible item (hash(day·31 + k)), tagged "Something different"
-feed cap        empty once XP ≥ 2G: a stopping point, spaced practice beats one long session
-```
+That's the whole list. No internet, no location, no contacts.
 
-Rewards only come from playing; there are no random loot drops, no countdown timers and no
-infinite scroll. Today's new lesson stays in the routine once done (shown ✓) and the next one
-is offered at the top of "Keep going".
+## How it's built
 
-## Daily guitar moment (`reminder/GuitarMoment.kt`)
+Kotlin and Jetpack Compose, with the pitch detection, music theory and coaching logic kept in
+plain Kotlin modules that are tested on their own. The tuner uses the YIN pitch detection
+algorithm, and the coach tracks each skill with a simple mastery score and spaced repetition, so
+reviews come back right before you'd forget.
 
-```
-window [s, e)   chosen in Settings (default 18:00–21:00, ≥ 30 min)
-moment(day)     s + floorMod(SplitMix64(epochDay), e − s)        same on every device restart
-alarm           AlarmManager.setAndAllowWhileIdle (inexact, no exact-alarm permission)
-fires           notify iff XP_today < G, then book tomorrow; rebooked on boot / update / TZ change
-on time         app opened in [moment, moment + 10 min) ⇒ +10 XP once
-```
+The long version, with diagrams and formulas, is in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
-Needs POST_NOTIFICATIONS (asked when the toggle is switched on, Android 13+) and
-RECEIVE_BOOT_COMPLETED. Still no INTERNET permission: everything is local.
+## Roadmap
 
-## Design system (`ui/theme`, `ui/components/Pastel.kt`)
-
-| Token | Light | Dark |
+| Version | When | What's in it |
 |---|---|---|
-| background | cream `#FBF6EC` | `#0A0A0A` (neutral, no tint) |
-| paper (`glass`) | `#FFFFFF` | `#1A1A1A` |
-| ink (text on pastels, pills) | `#17151F` | `#17151F` |
-| primary | ink | cream `#F6F0E3` |
-| pastels | yellow `F7DD72` · pink `F5BCD9` · lilac `C9C2FA` · mint `BFE6D6` · peach `FAD2B1` · coral `F6A39A` · sage `C6D79A` · sky `BCD2F5` | same hues, ~8 % deeper |
+| v0.4 | Dec 2026 | The learning path, the level check and a daily routine |
+| v0.5 | Dec 2026 | The pastel redesign, dark mode and the floating glass tab bar |
+| v0.6 | Dec 2026 | Today's session with points, streaks, "Keep going" and the daily reminder |
+| next | soon | Smoother page transitions, more lessons and songs |
 
-- **Type:** Outfit (Light → ExtraBold), bundled as `res/font/outfit_*.ttf`; no downloadable fonts, so the app stays offline. Licence: SIL OFL 1.1, `assets/licenses/outfit-OFL.txt`.
-- **Shapes:** 10 / 14 / 20 / 28 / 32 dp; pills and round buttons use `CircleShape`.
-- **Components:** `PastelCard`, `RoundIconButton`, `BackButton`, `DisplayTitle` (bold line + light line), `FlowerBadge` on `ScallopShape` with r(θ) = R·(1 − d + d·cos nθ), `ProgressRing`, `InkButton`.
-- **Colour roles:** each area keeps one pastel: stage k ↦ `pastel.cycle(k)`, routine tiles by step type, tab bar Practice = lilac, Tune = yellow, Learn = mint.
-- **Meaning stays semantic:** the gauge, string chips and fretboard keep red → amber → green and the degree colours; pastels are decoration only.
-- **Tab bar:** floating glass capsule (`GlassTabBar`, `ui/components/Glass.kt`). `glassSource` records the screen into a RenderNode; `glassBackdrop` redraws it behind the bar shifted by Δ = pos(bar) − pos(source) and blurred (`BlurEffect`, 28 dp, API 31+), then a tint (white 55 % / #1E1E1E 55 %) and a light rim. Android ≤ 11: tint at 90 %, no blur. A lens pill springs to the selected tab. Tab screens add `LocalBottomBarInset` to their bottom padding so content scrolls under the bar.
-- **Chord charts** draw with `LocalContentColor`, so they read on cream, paper and pastels in both themes.
+## Feedback
 
-## Build and test
-
-```bash
-./gradlew :core:dsp:test            # DSP unit tests (plain JVM)
-./gradlew :app:testDebugUnitTest    # engine tests + Robolectric launch smoke tests
-./gradlew :app:assembleDebug        # → app/build/outputs/apk/debug/app-debug.apk
-./gradlew :app:installDebug         # install on a USB-connected phone
-```
-
-Requires JDK 17+ and Android SDK platform 37.2 (Android Studio installs it on sync).
-
-Preview screenshots (Robolectric native graphics, no emulator):
-
-```
-./gradlew :app:testDebugUnitTest -PscreenshotDir=$PWD/shots --tests '*ScreenshotTest*'
-```
+Found a bug, or have an idea? [Open an issue](https://github.com/YelloMush/Guitar-Trainer-Tuner/issues).
+Screenshots and your phone model help a lot.

@@ -1,0 +1,150 @@
+# How it's built
+
+The technical side of [Guitar Trainer & Tuner](../README.md): modules, the signal chain,
+the coach's model, and how to build and test. Kotlin + Jetpack Compose, Material 3.
+Only permission: microphone. No INTERNET permission (stripped in the manifest).
+
+## Modules
+
+| Module | Type | Contents |
+|---|---|---|
+| `:core:dsp` | Pure Kotlin/JVM | YIN pitch detector, noise gate, smoother, note math, tunings |
+| `:core:theory` | Pure Kotlin/JVM | Note spelling, scales/modes/arpeggios, fretboard positions + fingerings, chord shapes, progressions |
+| `:core:coach` | Pure Kotlin/JVM | Note-event detection, practice scoring, adaptive coach (mastery, tempo, spaced repetition, unlocks), songs |
+| `:app` | Android | AudioRecord capture, TunerEngine, DataStore repositories, ViewModels, Compose UI |
+
+## Signal chain (`:core:dsp`)
+
+```
+PCM16 chunks ─► toFloatSamples ─► SlidingWindow(2784, hop 1024) ─► PitchPipeline
+                                                                    ├─ NoiseGate     (−45 / −50 dBFS hysteresis)
+                                                                    ├─ YinPitchDetector (W = 2048, 60–1200 Hz, θ = 0.10)
+                                                                    └─ PitchSmoother (median-5 → EMA α = 0.35, in cents)
+```
+
+## App architecture
+
+```
+AudioRecordCapture (IO) ─► TunerEngine (Default) ─► TunerViewModel ─► Compose
+   cold Flow<ShortArray>    Flow<PitchResult>        TunerSession → AudioState
+SettingsRepository / TuningRepository (DataStore) ─► TunerConfig (tuning, mode, A4)
+```
+
+The mic is open only while the tuner screen collects `TunerViewModel.audio`
+(`WhileSubscribed(1 s)`); backgrounding the app releases it.
+
+## Coach model (`:core:coach`)
+
+```
+mastery     m ← m + 0.35 (s − m)                       s = session score ∈ [0, 1]
+tempo       s ≥ 0.9 ∧ pace ≥ 0.9·target → +5 BPM;  s < 0.7 → −5 BPM
+memory      R(Δt) = exp(−Δt / S);  s ≥ 0.8: S ← S(1.5 + 1.5s) (≤ 90 d), else S/2;  review when R < 0.85
+unlock      all prerequisites m ≥ 0.7
+new items   zpd(d) = exp(−(d − (L + 1))² / 2)
+preference  affinity → 1.3 when practised (rate 0.1), → 0.7 when skipped (rate 0.2)
+level       L = 1 + Σ m·difficulty / 6  (≤ 10)
+```
+
+Listened exercises: mic → `PitchResult` → `NoteEventDetector` → `PracticeTracker` → `PracticeResult`
+→ `Coach.record`. State persists as JSON (`coach.json`, DataStore).
+
+## Beginner path (`LearningPath`, `Placement`, `DailyRoutine`)
+
+Structure follows the common order of beginner guitar courses: basics → two easy chords →
+one-minute changes → strumming → more open chords → songs → single notes. Lesson text is original.
+
+| Stage | Content |
+|---|---|
+| 0 | Guitar parts, posture, tuning, chord charts, first down strums |
+| 1 | Em, Am · Em↔Am changes · play-along |
+| 2 | D, A, E · changes · down-up strumming · A–D–E |
+| 3 | G, C · changes · D-DU-UDU rhythm · G–C–D |
+| 4 | Dm · changes · four-chord loops · first songs |
+| 5 | Finger drill, minor pentatonic, E7/A7/D7, 12-bar blues → open-ended coach |
+
+```
+stage k open        ⇔ all lessons of stages < k done
+Read/Tune done      ⇔ marked done
+ChordLearn done     ⇔ marked done ∨ best(check_c) ≥ 0.7        (mic check, string by string)
+Practice done       ⇔ best(exercise) ≥ pass                   (changes: pass ∈ {0.6, 0.67} of target)
+placement           known c → m(check_c) = 0.8;  changes a↔b known: InTime → best 1, Slowly → best = pass
+                    never lowers an existing record;  years ∧ 8 chords ∧ in time → path complete
+routine             tune(1′) → new lesson → changes(2′) → strum(3′) → play-along(3′) → review(2′) → riffs(4′) → coach(4′)
+                    first two always; rest added in order while Σ minutes ≤ daily budget
+```
+
+## Momentum: points, streak, feed (`Momentum`, `Feed`)
+
+```
+practice XP     xp = round(10 · min(e) · (0.5 + 0.5·q)) · 0.5ⁿ        n = repeats of e today
+                q ∈ [0,1] session score;  self-rated ⇒ q ≤ 0.7 (mic-checked earns more)
+bonuses         personal best +15, faster tempo +5 (mic-checked only), unlock +20,
+                lesson +10, all strings tuned +10/day, on-time check-in +10/day
+daily goal      G = 8 · minutesPerDay                    (15 min ⇒ 120 XP)
+streak          consecutive days with XP ≥ G; frozen days count
+freeze          +1 when streak ≡ 0 (mod 7) on reaching G, max 2;
+                on open: missed days k ≤ freezes ⇒ spend k, streak survives (idempotent)
+feed value      v(e) = base(e) · affinity · 0.7^skips · 1.25[behind goal] · 0.4^(times today)
+                base: new 0.8·zpd(d) │ due 0.3 + 1.2(1 − R) │ m∈[0.3,0.8) 1 − |m − 0.6| │ else 0.1
+                10 % of slots: a random eligible item (hash(day·31 + k)), tagged "Something different"
+feed cap        empty once XP ≥ 2G: a stopping point, spaced practice beats one long session
+```
+
+Rewards only come from playing; there are no random loot drops, no countdown timers and no
+infinite scroll. Today's new lesson stays in the routine once done (shown ✓) and the next one
+is offered at the top of "Keep going".
+
+## Daily guitar moment (`reminder/GuitarMoment.kt`)
+
+```
+window [s, e)   chosen in Settings (default 18:00–21:00, ≥ 30 min)
+moment(day)     s + floorMod(SplitMix64(epochDay), e − s)        same on every device restart
+alarm           AlarmManager.setAndAllowWhileIdle (inexact, no exact-alarm permission)
+fires           notify iff XP_today < G, then book tomorrow; rebooked on boot / update / TZ change
+on time         app opened in [moment, moment + 10 min) ⇒ +10 XP once
+```
+
+Needs POST_NOTIFICATIONS (asked when the toggle is switched on, Android 13+) and
+RECEIVE_BOOT_COMPLETED. Still no INTERNET permission: everything is local.
+
+## Design system (`ui/theme`, `ui/components/Pastel.kt`)
+
+| Token | Light | Dark |
+|---|---|---|
+| background | cream `#FBF6EC` | `#0A0A0A` (neutral, no tint) |
+| paper (`glass`) | `#FFFFFF` | `#1A1A1A` |
+| ink (text on pastels, pills) | `#17151F` | `#17151F` |
+| primary | ink | cream `#F6F0E3` |
+| pastels | yellow `F7DD72` · pink `F5BCD9` · lilac `C9C2FA` · mint `BFE6D6` · peach `FAD2B1` · coral `F6A39A` · sage `C6D79A` · sky `BCD2F5` | same hues, ~8 % deeper |
+
+- **Type:** Outfit (Light → ExtraBold), bundled as `res/font/outfit_*.ttf`; no downloadable fonts, so the app stays offline. Licence: SIL OFL 1.1, `assets/licenses/outfit-OFL.txt`.
+- **Shapes:** 10 / 14 / 20 / 28 / 32 dp; pills and round buttons use `CircleShape`.
+- **Components:** `PastelCard`, `RoundIconButton`, `BackButton`, `DisplayTitle` (bold line + light line), `FlowerBadge` on `ScallopShape` with r(θ) = R·(1 − d + d·cos nθ), `ProgressRing`, `InkButton`.
+- **Colour roles:** each area keeps one pastel: stage k ↦ `pastel.cycle(k)`, routine tiles by step type, tab bar Practice = lilac, Tune = yellow, Learn = mint.
+- **Meaning stays semantic:** the gauge, string chips and fretboard keep red → amber → green and the degree colours; pastels are decoration only.
+- **Tab bar:** floating glass capsule (`GlassTabBar`, `ui/components/Glass.kt`). `glassSource` records the screen into a RenderNode; `glassBackdrop` redraws it behind the bar shifted by Δ = pos(bar) − pos(source) and blurred (`BlurEffect`, 28 dp, API 31+), then a tint (white 55 % / #1E1E1E 55 %) and a light rim. Android ≤ 11: tint at 90 %, no blur. A lens pill springs to the selected tab. Tab screens add `LocalBottomBarInset` to their bottom padding so content scrolls under the bar.
+- **Chord charts** draw with `LocalContentColor`, so they read on cream, paper and pastels in both themes.
+
+## Build and test
+
+```bash
+./gradlew :core:dsp:test            # DSP unit tests (plain JVM)
+./gradlew :app:testDebugUnitTest    # engine tests + Robolectric launch smoke tests
+./gradlew :app:assembleDebug        # → app/build/outputs/apk/debug/app-debug.apk
+./gradlew :app:installDebug         # install on a USB-connected phone
+```
+
+Requires JDK 17+ and Android SDK platform 37.2 (Android Studio installs it on sync).
+
+Preview screenshots (Robolectric native graphics, no emulator):
+
+```
+./gradlew :app:testDebugUnitTest -PscreenshotDir=$PWD/shots --tests '*ScreenshotTest*'
+```
+
+README images (hero banners, demo GIFs, screenshot gallery) are built from those renders:
+
+```
+./gradlew :app:testDebugUnitTest -PscreenshotDir=$PWD/shots --tests '*ScreenshotTest*' --tests '*ReadmeMediaTest*'
+python3 tools/readme_media.py $PWD/shots      # → docs/readme/ (needs Pillow)
+```
