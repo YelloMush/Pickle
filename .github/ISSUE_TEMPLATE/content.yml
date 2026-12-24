@@ -5,7 +5,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        Comfortable editing a file? You can change [`content/`](https://github.com/YelloMush/Guitar-Trainer-Tuner/tree/main/content) directly on GitHub and skip this form. The format is in its README.
+        Comfortable editing a file? You can change [`content/`](https://github.com/YelloMush/Pickle/tree/main/content) directly on GitHub and skip this form. The format is in its README.
         Please no tabs or lyrics: songs are title, artist, tuning and chord names only.
   - type: dropdown
     id: kind

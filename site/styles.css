@@ -1,4 +1,4 @@
-/* Guitar Trainer & Tuner: same tokens as the app (ui/theme). No external requests. */
+/* Pickle: same tokens as the app (ui/theme). No external requests. */
 
 @font-face { font-family: Outfit; font-weight: 300; font-display: swap; src: url(fonts/outfit-light.woff2) format("woff2"); }
 @font-face { font-family: Outfit; font-weight: 400; font-display: swap; src: url(fonts/outfit-regular.woff2) format("woff2"); }

@@ -70,8 +70,8 @@ def hero(shots: Path, dark: bool) -> Image.Image:
 
     d = ImageDraw.Draw(im)
     x = 110
-    d.text((x, 190), "Guitar Trainer", font=font("extrabold", 104), fill=ink)
-    d.text((x, 300), "& Tuner", font=font("light", 104), fill=ink)
+    d.text((x, 170), "Pickle", font=font("extrabold", 150), fill=ink)
+    d.text((x, 330), "Guitar tuner & coach", font=font("light", 72), fill=ink)
     d.text((x, 450), "Tune up in seconds, then learn guitar", font=font("regular", 40), fill=muted)
     d.text((x, 502), "with a coach that listens. A few minutes a day.", font=font("regular", 40), fill=muted)
 

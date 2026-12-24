@@ -6,7 +6,7 @@ plugins {
 }
 
 android {
-    namespace = "dev.yourname.tuner"
+    namespace = "io.github.yellomush.pickle"
     // Which API surface we compile against. Current AndroidX needs 37.1+; this does not
     // change which phones can install the app (minSdk) or runtime behaviour (targetSdk).
     compileSdk {
@@ -14,7 +14,7 @@ android {
     }
 
     defaultConfig {
-        applicationId = "dev.yourname.tuner"
+        applicationId = "io.github.yellomush.pickle"
         minSdk = 26
         targetSdk = 37
         versionCode = 8
