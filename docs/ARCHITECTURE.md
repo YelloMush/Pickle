@@ -148,3 +148,14 @@ README images (hero banners, demo GIFs, screenshot gallery) are built from those
 ./gradlew :app:testDebugUnitTest -PscreenshotDir=$PWD/shots --tests '*ScreenshotTest*' --tests '*ReadmeMediaTest*'
 python3 tools/readme_media.py $PWD/shots      # → docs/readme/ (needs Pillow)
 ```
+
+## Website (`site/`)
+
+Static HTML/CSS (no framework, no build step, no third-party requests), published to GitHub Pages
+by `.github/workflows/pages.yml` on every push to `main` that touches `site/` or `docs/readme/`.
+The workflow copies `docs/readme/` in as `media/`, so the site and the README share one set of
+images. Preview locally:
+
+```
+cp -r docs/readme site/media && python3 -m http.server -d site 8000   # site/media is git-ignored
+```

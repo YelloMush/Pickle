@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Builds the README's images from rendered app screens.
+"""Builds the README's and website's images from rendered app screens.
 
   ./gradlew :app:testDebugUnitTest -PscreenshotDir=$OUT --tests '*ScreenshotTest*' --tests '*ReadmeMediaTest*'
   python3 tools/readme_media.py $OUT
@@ -154,6 +154,8 @@ def main():
         ("5-learn-scales.png", "learn-scales.png"),
         ("1-tuner-in-tune.png", "tuner-dark.png"),
         ("12c-session-dark.png", "session-dark.png"),
+        ("2b-practice-dark.png", "home-dark.png"),  # used by the website
+        ("0c-levelcheck-result.png", "levelcheck.png"),
     ]:
         screen(shots / src, name)
     total = sum(p.stat().st_size for p in OUT.rglob("*") if p.is_file())
