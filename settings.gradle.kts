@@ -27,7 +27,7 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "GuitarTuner"
+rootProject.name = "Pickle"
 
 include(":app")
 include(":core:dsp")

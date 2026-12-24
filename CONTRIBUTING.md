@@ -1,16 +1,16 @@
 # Contributing
 
-Thanks for wanting to help! Guitar Trainer & Tuner is a small, ad-free, offline app, and the easiest way to make it better is often **not code at all**.
+Thanks for wanting to help! Pickle is a small, ad-free, offline app, and the easiest way to make it better is often **not code at all**.
 
 ## Ways to help
 
 | You can… | How | Kotlin? |
 |---|---|---|
-| Report a bug | [Open a bug report](https://github.com/YelloMush/Guitar-Trainer-Tuner/issues/new?template=bug_report.yml) | No |
-| Suggest a song, or fix one | [Song or lesson issue](https://github.com/YelloMush/Guitar-Trainer-Tuner/issues/new?template=content.yml), or edit [`content/songs.json`](content/songs.json) | No |
+| Report a bug | [Open a bug report](https://github.com/YelloMush/Pickle/issues/new?template=bug_report.yml) | No |
+| Suggest a song, or fix one | [Song or lesson issue](https://github.com/YelloMush/Pickle/issues/new?template=content.yml), or edit [`content/songs.json`](content/songs.json) | No |
 | Improve a lesson's wording | Edit [`content/path.json`](content/path.json) | No |
 | Add an exercise or tuning | Edit [`content/exercises.json`](content/exercises.json) / [`content/tunings.json`](content/tunings.json) | No |
-| Suggest a feature | [Open a feature request](https://github.com/YelloMush/Guitar-Trainer-Tuner/issues/new?template=feature_request.yml) | No |
+| Suggest a feature | [Open a feature request](https://github.com/YelloMush/Pickle/issues/new?template=feature_request.yml) | No |
 | Fix a bug or build a feature | Code, see below. Open an issue first for anything big | Yes |
 
 The content format is documented in **[content/README.md](content/README.md)**.
@@ -28,8 +28,8 @@ No setup needed:
 You need **JDK 21** and the **Android SDK** (platform `android-37.2`); Android Studio installs both.
 
 ```bash
-git clone https://github.com/YelloMush/Guitar-Trainer-Tuner.git
-cd Guitar-Trainer-Tuner
+git clone https://github.com/YelloMush/Pickle.git
+cd Pickle
 ./gradlew test               # all unit tests (the same as CI)
 ./gradlew :app:installDebug  # onto a phone with USB debugging on
 ```

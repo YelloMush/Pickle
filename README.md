@@ -4,23 +4,23 @@
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/readme/hero-dark.png">
   <source media="(prefers-color-scheme: light)" srcset="docs/readme/hero-light.png">
-  <img src="docs/readme/hero-light.png" alt="Guitar Trainer & Tuner: tune up in seconds, then learn guitar with a coach that listens" width="100%">
+  <img src="docs/readme/hero-light.png" alt="Pickle: tune up in seconds, then learn guitar with a coach that listens" width="100%">
 </picture>
 </p>
 
-<a href="https://github.com/YelloMush/Guitar-Trainer-Tuner/releases/latest"><img src="https://img.shields.io/github/v/release/YelloMush/Guitar-Trainer-Tuner?label=release&style=flat-square&labelColor=17151F&color=F7DD72" alt="Latest release"></a>
+<a href="https://github.com/YelloMush/Pickle/releases/latest"><img src="https://img.shields.io/github/v/release/YelloMush/Pickle?label=release&style=flat-square&labelColor=17151F&color=F7DD72" alt="Latest release"></a>
 <img src="https://img.shields.io/badge/Android-8.0%2B-BFE6D6?style=flat-square&labelColor=17151F&logo=android&logoColor=white" alt="Android 8.0+">
 <img src="https://img.shields.io/badge/ads-none-F5BCD9?style=flat-square&labelColor=17151F" alt="No ads">
 <img src="https://img.shields.io/badge/internet-not%20needed-C9C2FA?style=flat-square&labelColor=17151F" alt="Works offline">
-<a href="https://github.com/YelloMush/Guitar-Trainer-Tuner/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/YelloMush/Guitar-Trainer-Tuner/ci.yml?branch=main&label=tests&style=flat-square&labelColor=17151F&color=BFE6D6" alt="Tests"></a>
+<a href="https://github.com/YelloMush/Pickle/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/YelloMush/Pickle/ci.yml?branch=main&label=tests&style=flat-square&labelColor=17151F&color=BFE6D6" alt="Tests"></a>
 <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0-BCD2F5?style=flat-square&labelColor=17151F" alt="GPL-3.0"></a>
 <img src="https://img.shields.io/badge/made%20with-Kotlin%20%2B%20Compose-FAD2B1?style=flat-square&labelColor=17151F&logo=kotlin&logoColor=white" alt="Kotlin and Jetpack Compose">
 
 <br><br>
 
-<a href="https://github.com/YelloMush/Guitar-Trainer-Tuner/releases/latest"><img src="https://img.shields.io/badge/Download%20the%20APK-17151F?style=for-the-badge&logo=android&logoColor=white" alt="Download the Android APK" height="40"></a>
+<a href="https://github.com/YelloMush/Pickle/releases/latest"><img src="https://img.shields.io/badge/Download%20the%20APK-17151F?style=for-the-badge&logo=android&logoColor=white" alt="Download the Android APK" height="40"></a>
 
-**[Website](https://yellomush.github.io/Guitar-Trainer-Tuner/)** · [See it in action](#see-it-in-action) · [Features](#features) · [Screenshots](#screenshots) · [Get the app](#get-the-app) · [Contribute](#contribute) · [Roadmap](#roadmap)
+**[Website](https://yellomush.github.io/Pickle/)** · [See it in action](#see-it-in-action) · [Features](#features) · [Screenshots](#screenshots) · [Get the app](#get-the-app) · [Contribute](#contribute) · [Roadmap](#roadmap)
 
 </div>
 
@@ -151,7 +151,7 @@ No ads, no account, no sign-up, no tracking. It doesn't even have permission to 
 
 | | How |
 |---|---|
-| **Android 8.0 or newer** | Download the APK from the [latest release](https://github.com/YelloMush/Guitar-Trainer-Tuner/releases/latest), open it on your phone and allow "install unknown apps" when Android asks. |
+| **Android 8.0 or newer** | Download the APK from the [latest release](https://github.com/YelloMush/Pickle/releases/latest), open it on your phone and allow "install unknown apps" when Android asks. |
 | **Build it yourself** | Clone the repo, open it in Android Studio and press Run. Or `./gradlew :app:installDebug` with your phone plugged in. Details in [How it's built](docs/ARCHITECTURE.md#build-and-test). |
 | **iPhone** | Not yet, sorry. |
 
@@ -164,7 +164,7 @@ No ads, no account, no sign-up, no tracking. It doesn't even have permission to 
 | Run at startup | So the daily reminder survives a phone restart. |
 
 That's the whole list. No internet, no location, no contacts. The full
-[privacy policy](https://yellomush.github.io/Guitar-Trainer-Tuner/privacy.html) is on the website.
+[privacy policy](https://yellomush.github.io/Pickle/privacy.html) is on the website.
 
 ## How it's built
 
@@ -194,8 +194,8 @@ Open a file on GitHub, click ✏️, change it and propose the change. A test ch
 and points to the exact entry if something's off. The format is in [content/README.md](content/README.md),
 and everything else (building the app, the ground rules) is in [CONTRIBUTING.md](CONTRIBUTING.md).
 
-Not sure where to start? [Suggest a song](https://github.com/YelloMush/Guitar-Trainer-Tuner/issues/new?template=content.yml)
-or [report a bug](https://github.com/YelloMush/Guitar-Trainer-Tuner/issues/new?template=bug_report.yml).
+Not sure where to start? [Suggest a song](https://github.com/YelloMush/Pickle/issues/new?template=content.yml)
+or [report a bug](https://github.com/YelloMush/Pickle/issues/new?template=bug_report.yml).
 
 ## Roadmap
 
@@ -209,12 +209,12 @@ or [report a bug](https://github.com/YelloMush/Guitar-Trainer-Tuner/issues/new?t
 
 ## Feedback
 
-Found a bug, or have an idea? [Open an issue](https://github.com/YelloMush/Guitar-Trainer-Tuner/issues/new/choose);
+Found a bug, or have an idea? [Open an issue](https://github.com/YelloMush/Pickle/issues/new/choose);
 the forms ask for what helps (your phone model, a screenshot).
 
 ## License
 
-Guitar Trainer & Tuner is free software, released under the [GNU GPL v3.0](LICENSE).
+Pickle is free software, released under the [GNU GPL v3.0](LICENSE).
 You can use it, study it, change it and share it. If you share a changed version, it has to stay
 open source under the same license.
 

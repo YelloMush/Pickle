@@ -1,6 +1,6 @@
 # How it's built
 
-The technical side of [Guitar Trainer & Tuner](../README.md): modules, the signal chain,
+The technical side of [Pickle](../README.md): modules, the signal chain,
 the coach's model, and how to build and test. Kotlin + Jetpack Compose, Material 3.
 Only permission: microphone. No INTERNET permission (stripped in the manifest).
 
