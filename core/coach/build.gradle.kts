@@ -18,6 +18,17 @@ kotlin {
     }
 }
 
+// Content lives in the top-level content/ folder so contributors can edit it without touching Kotlin.
+// This module packages songs.json, exercises.json, path.json as classpath resources under content/.
+val contentResources = tasks.register<Sync>("contentResources") {
+    into(layout.buildDirectory.dir("generated/contentResources"))
+    from(rootProject.file("content")) {
+        include("songs.json", "exercises.json", "path.json")
+        into("content")
+    }
+}
+sourceSets.main { resources.srcDir(contentResources) }
+
 dependencies {
     api(project(":core:dsp"))
     api(project(":core:theory"))

@@ -1,0 +1,250 @@
+{
+  "songs": [
+    {
+      "title": "Knockin' on Heaven's Door",
+      "artist": "Bob Dylan",
+      "tuning": "standard",
+      "difficulty": 1,
+      "chords": "G D Am C",
+      "coreChords": ["G", "D", "Am", "C"],
+      "techniques": "Simple strumming"
+    },
+    {
+      "title": "Horse with No Name",
+      "artist": "America",
+      "tuning": "standard",
+      "difficulty": 1,
+      "chords": "Em, D6/9",
+      "coreChords": ["Em"],
+      "techniques": "Two-chord strumming"
+    },
+    {
+      "title": "Brown Eyed Girl",
+      "artist": "Van Morrison",
+      "tuning": "standard",
+      "difficulty": 2,
+      "chords": "G C D Em",
+      "coreChords": ["G", "C", "D", "Em"],
+      "techniques": "Strumming, intro riff"
+    },
+    {
+      "title": "Heart of Gold",
+      "artist": "Neil Young",
+      "tuning": "standard",
+      "difficulty": 2,
+      "chords": "Em C D G",
+      "coreChords": ["Em", "C", "D", "G"],
+      "techniques": "Strumming"
+    },
+    {
+      "title": "Stand by Me",
+      "artist": "Ben E. King",
+      "tuning": "standard",
+      "difficulty": 2,
+      "chords": "A F♯m D E",
+      "coreChords": ["A", "D", "E"],
+      "techniques": "Strumming, one barre chord"
+    },
+    {
+      "title": "Wonderwall",
+      "artist": "Oasis",
+      "tuning": "standard",
+      "difficulty": 2,
+      "chords": "Em7 G Dsus4 A7sus4",
+      "coreChords": ["Em7", "G"],
+      "techniques": "Strumming with a capo",
+      "capo": 2
+    },
+    {
+      "title": "Free Fallin'",
+      "artist": "Tom Petty",
+      "tuning": "standard",
+      "difficulty": 2,
+      "chords": "D Dsus4 Asus4",
+      "coreChords": ["D"],
+      "techniques": "Strumming with a capo",
+      "capo": 3
+    },
+    {
+      "title": "Smoke on the Water",
+      "artist": "Deep Purple",
+      "tuning": "standard",
+      "difficulty": 2,
+      "chords": "Riff in G minor",
+      "techniques": "Single-note / double-stop riff"
+    },
+    {
+      "title": "Sweet Home Alabama",
+      "artist": "Lynyrd Skynyrd",
+      "tuning": "standard",
+      "difficulty": 3,
+      "chords": "D C G",
+      "coreChords": ["D", "C", "G"],
+      "techniques": "Picked chord riff"
+    },
+    {
+      "title": "Let It Be",
+      "artist": "The Beatles",
+      "tuning": "standard",
+      "difficulty": 3,
+      "chords": "C G Am F",
+      "coreChords": ["C", "G", "Am"],
+      "techniques": "Strumming, F barre"
+    },
+    {
+      "title": "Hallelujah",
+      "artist": "Leonard Cohen",
+      "tuning": "standard",
+      "difficulty": 3,
+      "chords": "C Am F G E7",
+      "coreChords": ["C", "Am", "G", "E7"],
+      "techniques": "Arpeggiated 6/8"
+    },
+    {
+      "title": "House of the Rising Sun",
+      "artist": "The Animals",
+      "tuning": "standard",
+      "difficulty": 3,
+      "chords": "Am C D F E",
+      "coreChords": ["Am", "C", "D", "E"],
+      "techniques": "Arpeggio picking in 6/8"
+    },
+    {
+      "title": "Wish You Were Here",
+      "artist": "Pink Floyd",
+      "tuning": "standard",
+      "difficulty": 3,
+      "chords": "G C D Am Em",
+      "coreChords": ["G", "C", "D", "Am", "Em"],
+      "techniques": "Intro riff, strumming"
+    },
+    {
+      "title": "Nothing Else Matters",
+      "artist": "Metallica",
+      "tuning": "standard",
+      "difficulty": 4,
+      "chords": "Em Am C D",
+      "coreChords": ["Em", "Am", "C", "D"],
+      "techniques": "Fingerpicking with open strings"
+    },
+    {
+      "title": "Hotel California",
+      "artist": "Eagles",
+      "tuning": "standard",
+      "difficulty": 6,
+      "chords": "Am E7 G D F C Dm E7",
+      "coreChords": ["Am", "E7", "G", "D", "C"],
+      "techniques": "Barre chords, solo",
+      "capo": 7
+    },
+    {
+      "title": "Blackbird",
+      "artist": "The Beatles",
+      "tuning": "standard",
+      "difficulty": 6,
+      "chords": "Fingerstyle in G",
+      "coreChords": ["G"],
+      "techniques": "Fingerstyle, moving tenths"
+    },
+    {
+      "title": "Harvest Moon",
+      "artist": "Neil Young",
+      "tuning": "drop_d",
+      "difficulty": 4,
+      "chords": "D Em7 Dmaj7",
+      "coreChords": ["Em7", "Dmaj7"],
+      "techniques": "Fingerpicking"
+    },
+    {
+      "title": "Killing in the Name",
+      "artist": "Rage Against the Machine",
+      "tuning": "drop_d",
+      "difficulty": 4,
+      "chords": "Drop D riff",
+      "techniques": "One-finger power chords"
+    },
+    {
+      "title": "Everlong",
+      "artist": "Foo Fighters",
+      "tuning": "drop_d",
+      "difficulty": 5,
+      "chords": "Drop D chord shapes",
+      "techniques": "Fast strumming"
+    },
+    {
+      "title": "Dear Prudence",
+      "artist": "The Beatles",
+      "tuning": "drop_d",
+      "difficulty": 5,
+      "chords": "D-based arpeggios",
+      "techniques": "Fingerpicking"
+    },
+    {
+      "title": "Kashmir",
+      "artist": "Led Zeppelin",
+      "tuning": "dadgad",
+      "difficulty": 5,
+      "chords": "D riff",
+      "techniques": "Riff with open strings"
+    },
+    {
+      "title": "Black Mountain Side",
+      "artist": "Led Zeppelin",
+      "tuning": "dadgad",
+      "difficulty": 6,
+      "chords": "Modal, D",
+      "techniques": "Fingerstyle"
+    },
+    {
+      "title": "Brown Sugar",
+      "artist": "The Rolling Stones",
+      "tuning": "open_g",
+      "difficulty": 3,
+      "chords": "Open-G barre shapes",
+      "techniques": "One-finger barre riffs"
+    },
+    {
+      "title": "Start Me Up",
+      "artist": "The Rolling Stones",
+      "tuning": "open_g",
+      "difficulty": 3,
+      "chords": "Open-G riff",
+      "techniques": "Rhythm riff"
+    },
+    {
+      "title": "Honky Tonk Women",
+      "artist": "The Rolling Stones",
+      "tuning": "open_g",
+      "difficulty": 3,
+      "chords": "Open-G riff",
+      "techniques": "Rhythm riff"
+    },
+    {
+      "title": "Sweet Child O' Mine",
+      "artist": "Guns N' Roses",
+      "tuning": "half_step_down",
+      "difficulty": 6,
+      "chords": "D C G",
+      "coreChords": ["D", "C", "G"],
+      "techniques": "Arpeggiated intro riff"
+    },
+    {
+      "title": "Pride and Joy",
+      "artist": "Stevie Ray Vaughan",
+      "tuning": "half_step_down",
+      "difficulty": 7,
+      "chords": "Shuffle in E",
+      "coreChords": ["E7", "A7", "B7"],
+      "techniques": "Texas shuffle"
+    },
+    {
+      "title": "Little Wing",
+      "artist": "Jimi Hendrix",
+      "tuning": "half_step_down",
+      "difficulty": 7,
+      "chords": "Em G Am Em Bm Bbm Am C G F C D",
+      "coreChords": ["Em", "G", "Am"],
+      "techniques": "Chord embellishments"
+    }
+  ]
+}

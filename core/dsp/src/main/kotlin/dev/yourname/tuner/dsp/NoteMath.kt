@@ -46,4 +46,15 @@ object NoteMath {
 
     /** e.g. 40 → "E2", 61 → "C#4". */
     fun noteName(midi: Int): String = pitchClass(midi) + octave(midi)
+
+    private val NOTE = Regex("^([A-Ga-g])([#♯b♭]?)(-?\\d)$")
+
+    /** Parses scientific pitch notation: "E2" → 40, "Eb2" / "D#2" → 39, "C4" → 60. */
+    fun parseNote(text: String): Int {
+        val match = NOTE.matchEntire(text.trim()) ?: throw IllegalArgumentException("not a note: \"$text\" (use e.g. E2, Eb2, F#3)")
+        val (letter, accidental, octave) = match.destructured
+        val natural = "C D EF G A B".indexOf(letter.uppercase())
+        val shift = when (accidental) { "#", "♯" -> 1; "b", "♭" -> -1; else -> 0 }
+        return 12 * (octave.toInt() + 1) + natural + shift
+    }
 }

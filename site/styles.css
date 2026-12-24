@@ -242,3 +242,12 @@ footer .spacer { flex: 1; }
   html { scroll-behavior: auto; }
   .btn:hover { transform: none; }
 }
+
+/* Contribute */
+#contribute .lead { font-size: 20px; margin-top: 20px; max-width: 60ch; }
+.contrib .step { text-decoration: none; display: flex; flex-direction: column; transition: transform .2s ease; }
+.contrib .step:hover { transform: translateY(-4px); }
+.contrib .step .num { background: rgba(255, 255, 255, .55); }
+.contrib .go { margin-top: auto; padding-top: 18px; font-weight: 600; font-size: 15px; }
+.contrib-links { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 28px; }
+@media (prefers-reduced-motion: reduce) { .contrib .step, .contrib .step:hover { transition: none; transform: none; } }

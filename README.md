@@ -12,6 +12,7 @@
 <img src="https://img.shields.io/badge/Android-8.0%2B-BFE6D6?style=flat-square&labelColor=17151F&logo=android&logoColor=white" alt="Android 8.0+">
 <img src="https://img.shields.io/badge/ads-none-F5BCD9?style=flat-square&labelColor=17151F" alt="No ads">
 <img src="https://img.shields.io/badge/internet-not%20needed-C9C2FA?style=flat-square&labelColor=17151F" alt="Works offline">
+<a href="https://github.com/YelloMush/Guitar-Trainer-Tuner/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/YelloMush/Guitar-Trainer-Tuner/ci.yml?branch=main&label=tests&style=flat-square&labelColor=17151F&color=BFE6D6" alt="Tests"></a>
 <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0-BCD2F5?style=flat-square&labelColor=17151F" alt="GPL-3.0"></a>
 <img src="https://img.shields.io/badge/made%20with-Kotlin%20%2B%20Compose-FAD2B1?style=flat-square&labelColor=17151F&logo=kotlin&logoColor=white" alt="Kotlin and Jetpack Compose">
 
@@ -19,7 +20,7 @@
 
 <a href="https://github.com/YelloMush/Guitar-Trainer-Tuner/releases/latest"><img src="https://img.shields.io/badge/Download%20the%20APK-17151F?style=for-the-badge&logo=android&logoColor=white" alt="Download the Android APK" height="40"></a>
 
-**[Website](https://yellomush.github.io/Guitar-Trainer-Tuner/)** · [See it in action](#see-it-in-action) · [Features](#features) · [Screenshots](#screenshots) · [Get the app](#get-the-app) · [Roadmap](#roadmap)
+**[Website](https://yellomush.github.io/Guitar-Trainer-Tuner/)** · [See it in action](#see-it-in-action) · [Features](#features) · [Screenshots](#screenshots) · [Get the app](#get-the-app) · [Contribute](#contribute) · [Roadmap](#roadmap)
 
 </div>
 
@@ -172,7 +173,29 @@ plain Kotlin modules that are tested on their own. The tuner uses the YIN pitch 
 algorithm, and the coach tracks each skill with a simple mastery score and spaced repetition, so
 reviews come back right before you'd forget.
 
+Every song, lesson, exercise and tuning is a plain JSON file in [`content/`](content/), read by
+the app at start-up and checked by a test on every change.
+
 The long version, with diagrams and formulas, is in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+
+## Contribute
+
+You don't need to code to make the app better. Everything it teaches lives in
+[`content/`](content/) as plain JSON:
+
+| Add or fix… | File |
+|---|---|
+| 🎵 Songs the tuner suggests | [`content/songs.json`](content/songs.json) |
+| 🧭 Lessons on the beginner path | [`content/path.json`](content/path.json) |
+| 🏋️ Finger drills, scales, chord switches, strums | [`content/exercises.json`](content/exercises.json) |
+| 🎸 Preset tunings | [`content/tunings.json`](content/tunings.json) |
+
+Open a file on GitHub, click ✏️, change it and propose the change. A test checks it within minutes
+and points to the exact entry if something's off. The format is in [content/README.md](content/README.md),
+and everything else (building the app, the ground rules) is in [CONTRIBUTING.md](CONTRIBUTING.md).
+
+Not sure where to start? [Suggest a song](https://github.com/YelloMush/Guitar-Trainer-Tuner/issues/new?template=content.yml)
+or [report a bug](https://github.com/YelloMush/Guitar-Trainer-Tuner/issues/new?template=bug_report.yml).
 
 ## Roadmap
 
@@ -181,12 +204,13 @@ The long version, with diagrams and formulas, is in [docs/ARCHITECTURE.md](docs/
 | v0.4 | Dec 2026 | The learning path, the level check and a daily routine |
 | v0.5 | Dec 2026 | The pastel redesign, dark mode and the floating glass tab bar |
 | v0.6 | Dec 2026 | Today's session with points, streaks, "Keep going" and the daily reminder |
-| next | soon | Smoother page transitions, more lessons and songs |
+| v0.7 | in progress | Open source: songs, lessons, exercises and tunings in editable JSON files, contributor guide, CI |
+| next | soon | Smoother page transitions, more songs and lessons from contributors |
 
 ## Feedback
 
-Found a bug, or have an idea? [Open an issue](https://github.com/YelloMush/Guitar-Trainer-Tuner/issues).
-Screenshots and your phone model help a lot.
+Found a bug, or have an idea? [Open an issue](https://github.com/YelloMush/Guitar-Trainer-Tuner/issues/new/choose);
+the forms ask for what helps (your phone model, a screenshot).
 
 ## License
 

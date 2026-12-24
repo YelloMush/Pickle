@@ -1,0 +1,32 @@
+name: Song, lesson or exercise
+description: Suggest a song, or fix a mistake in a song, lesson or exercise
+labels: [content]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Comfortable editing a file? You can change [`content/`](https://github.com/YelloMush/Guitar-Trainer-Tuner/tree/main/content) directly on GitHub and skip this form. The format is in its README.
+        Please no tabs or lyrics: songs are title, artist, tuning and chord names only.
+  - type: dropdown
+    id: kind
+    attributes:
+      label: What's this about?
+      options: [Add a song, Fix a song, Fix or improve a lesson, Add or fix an exercise, Add a tuning]
+    validations:
+      required: true
+  - type: textarea
+    id: details
+    attributes:
+      label: Details
+      description: For a song, the title, artist, tuning, main chords and capo if any. For a fix, what's wrong and what it should say.
+      placeholder: |
+        Song: Blowin' in the Wind, Bob Dylan
+        Tuning: standard, capo 7
+        Chords: G C D
+    validations:
+      required: true
+  - type: input
+    id: source
+    attributes:
+      label: Source (optional)
+      description: Where did you check it? A recording, a book, a reputable chord site.
