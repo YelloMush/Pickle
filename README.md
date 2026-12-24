@@ -18,7 +18,7 @@
 
 <a href="https://github.com/YelloMush/Guitar-Trainer-Tuner/releases/latest"><img src="https://img.shields.io/badge/Download%20the%20APK-17151F?style=for-the-badge&logo=android&logoColor=white" alt="Download the Android APK" height="40"></a>
 
-[See it in action](#see-it-in-action) · [Features](#features) · [Screenshots](#screenshots) · [Get the app](#get-the-app) · [Roadmap](#roadmap)
+**[Website](https://yellomush.github.io/Guitar-Trainer-Tuner/)** · [See it in action](#see-it-in-action) · [Features](#features) · [Screenshots](#screenshots) · [Get the app](#get-the-app) · [Roadmap](#roadmap)
 
 </div>
 
@@ -161,7 +161,8 @@ No ads, no account, no sign-up, no tracking. It doesn't even have permission to 
 | Notifications | Only if you turn on the daily reminder. |
 | Run at startup | So the daily reminder survives a phone restart. |
 
-That's the whole list. No internet, no location, no contacts.
+That's the whole list. No internet, no location, no contacts. The full
+[privacy policy](https://yellomush.github.io/Guitar-Trainer-Tuner/privacy.html) is on the website.
 
 ## How it's built
 
