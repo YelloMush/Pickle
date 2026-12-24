@@ -169,10 +169,30 @@ python3 tools/readme_media.py $PWD/shots      # → docs/readme/ (needs Pillow)
 
 ## Website (`site/`)
 
-Static HTML/CSS (no framework, no build step, no third-party requests), published to GitHub Pages
-by `.github/workflows/pages.yml` on every push to `main` that touches `site/` or `docs/readme/`.
-The workflow copies `docs/readme/` in as `media/`, so the site and the README share one set of
-images. Preview locally:
+Static HTML/CSS (no framework, no third-party requests from visitors' browsers), published to GitHub
+Pages by `.github/workflows/pages.yml`.
+
+| Trigger | Why |
+|---|---|
+| push to `main` touching `site/`, `docs/readme/`, `tools/site_data.py` | content changed |
+| `issues` opened/closed/labelled/edited | refresh "Good first tasks" |
+| daily cron (05:23 UTC) | refresh contributors |
+
+Build: `site/` → `_site/`, `docs/readme/` → `_site/media/`, then `tools/site_data.py` replaces the
+`<!-- data:NAME -->…<!-- /data:NAME -->` blocks in `index.html`:
+
+| Block | Source (GitHub REST, `GITHUB_TOKEN`) | Fallback |
+|---|---|---|
+| `issues` | open issues labelled `good first issue` ∪ `help wanted`, ≤ 6 | "No open starter tasks" + links |
+| `contributors` | `/contributors` (users, no bots); avatars saved to `media/people/` | owner initial |
+| `dev-avatar` | owner's avatar | initial "S" |
+
+Avatars are downloaded at build time, so the page loads nothing from GitHub. Any API failure keeps the
+fallback and the deploy still succeeds. `social-preview.png` (1280×640, from `tools/readme_media.py`)
+is the `og:image` and the GitHub social preview. `404.html` uses absolute `/Pickle/` paths because Pages
+serves it at any depth.
+
+Preview locally (the data step is optional and needs network):
 
 ```
 cp -r docs/readme site/media && python3 -m http.server -d site 8000   # site/media is git-ignored

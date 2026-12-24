@@ -4,11 +4,17 @@ name: Website
 on:
   push:
     branches: [main]
-    paths: ["site/**", "docs/readme/**", ".github/workflows/pages.yml"]
+    paths: ["site/**", "docs/readme/**", "tools/site_data.py", ".github/workflows/pages.yml"]
+  # Keep "Good first tasks" and the contributor wall fresh.
+  issues:
+    types: [opened, closed, reopened, labeled, unlabeled, edited]
+  schedule:
+    - cron: "23 5 * * *"
   workflow_dispatch:
 
 permissions:
   contents: read
+  issues: read
   pages: write
   id-token: write
 
@@ -28,6 +34,10 @@ jobs:
           rm -rf _site/media
           cp -r docs/readme _site/media
           touch _site/.nojekyll
+      - name: Fill in tasks, contributors and avatar
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: python3 tools/site_data.py _site
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

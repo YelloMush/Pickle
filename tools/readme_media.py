@@ -53,7 +53,7 @@ def phone(screen: Image.Image, height: int, dark: bool) -> Image.Image:
     return canvas
 
 
-def hero(shots: Path, dark: bool) -> Image.Image:
+def hero(shots: Path, dark: bool, chips: tuple[str, ...] = ("No ads", "No account", "Works offline")) -> Image.Image:
     W, H = 1800, 900
     bg = DARK_BG if dark else CREAM
     ink = (240, 238, 232) if dark else INK
@@ -76,7 +76,7 @@ def hero(shots: Path, dark: bool) -> Image.Image:
     d.text((x, 502), "with a coach that listens. A few minutes a day.", font=font("regular", 40), fill=muted)
 
     px, py = x, 610
-    for label, c in zip(["No ads", "No account", "Works offline"], [PASTELS[2], PASTELS[1], PASTELS[0]]):
+    for label, c in zip(chips, [PASTELS[2], PASTELS[1], PASTELS[0]]):
         f = font("semibold", 30)
         tw = d.textlength(label, font=f)
         d.rounded_rectangle((px, py, px + tw + 48, py + 58), radius=29, fill=c)
@@ -136,6 +136,9 @@ def main():
         name = "hero-dark.png" if dark else "hero-light.png"
         hero(shots, dark).save(OUT / name, optimize=True)
         print(f"{name}: {(OUT / name).stat().st_size // 1024} KB")
+    # Link previews (og:image) and the GitHub social preview: 1280×640, light.
+    social = hero(shots, False, chips=("Open source", "No ads", "Works offline"))
+    social.resize((1280, 640), Image.LANCZOS).save(OUT / "social-preview.png", optimize=True)
 
     gif(shots / "frames" / "tuner", "demo-tuner.gif", step_ms=70, hold_ms=700, last_ms=2200)
     gif(shots / "frames" / "session", "demo-session.gif", step_ms=50, hold_ms=900, last_ms=2200)
