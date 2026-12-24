@@ -1,0 +1,9 @@
+{
+  "tunings": [
+    { "id": "standard", "name": "Standard", "notes": ["E2", "A2", "D3", "G3", "B3", "E4"] },
+    { "id": "drop_d", "name": "Drop D", "notes": ["D2", "A2", "D3", "G3", "B3", "E4"] },
+    { "id": "dadgad", "name": "DADGAD", "notes": ["D2", "A2", "D3", "G3", "A3", "D4"] },
+    { "id": "open_g", "name": "Open G", "notes": ["D2", "G2", "D3", "G3", "B3", "D4"] },
+    { "id": "half_step_down", "name": "Half-step down", "notes": ["Eb2", "Ab2", "Db3", "Gb3", "Bb3", "Eb4"] }
+  ]
+}

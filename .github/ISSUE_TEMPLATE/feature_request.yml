@@ -1,0 +1,23 @@
+name: Feature request
+description: An idea to make practising better
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What would help you?
+      description: Describe the problem or moment in your practice, not only the solution.
+      placeholder: When I practise barre chords, I can't tell whether…
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: Your idea
+  - type: checkboxes
+    id: rules
+    attributes:
+      label: Fits the app
+      options:
+        - label: It works fully offline, with no accounts, ads or tracking
+          required: true

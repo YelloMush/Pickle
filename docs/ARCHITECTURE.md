@@ -11,6 +11,7 @@ Only permission: microphone. No INTERNET permission (stripped in the manifest).
 | `:core:dsp` | Pure Kotlin/JVM | YIN pitch detector, noise gate, smoother, note math, tunings |
 | `:core:theory` | Pure Kotlin/JVM | Note spelling, scales/modes/arpeggios, fretboard positions + fingerings, chord shapes, progressions |
 | `:core:coach` | Pure Kotlin/JVM | Note-event detection, practice scoring, adaptive coach (mastery, tempo, spaced repetition, unlocks), songs |
+| `content/` | JSON | Songs, path lessons, exercises, tunings ([format](../content/README.md)) |
 | `:app` | Android | AudioRecord capture, TunerEngine, DataStore repositories, ViewModels, Compose UI |
 
 ## Signal chain (`:core:dsp`)
@@ -21,6 +22,19 @@ PCM16 chunks ─► toFloatSamples ─► SlidingWindow(2784, hop 1024) ─► P
                                                                     ├─ YinPitchDetector (W = 2048, 60–1200 Hz, θ = 0.10)
                                                                     └─ PitchSmoother (median-5 → EMA α = 0.35, in cents)
 ```
+
+## Content (`content/`, `Content.kt`)
+
+```
+content/tunings.json   ──Sync──▶ :core:dsp   classpath /content/   ──▶ Tunings.PRESETS
+content/{songs,exercises,path}.json ──▶ :core:coach /content/ ──▶ SongCatalog · ExerciseCatalog · LearningPath
+```
+
+- **Packaging:** each module's `contentResources` Sync task copies only its own files into a generated resource dir, so the APK holds each file once (`/content/*.json`).
+- **Format:** authoring types (`SongDef`, `ExerciseDef`, `LessonDef`) are kotlinx.serialization classes; polymorphic lists use `"type"` as discriminator; `ignoreUnknownKeys = false`, so a typo fails. `toX()` expands patterns: `changes{a,b}` → id `changes_a_b`, title `Chord switch: a ↔ b`; `chord{c}` → lesson `learn_c` + check `check_c`; stage number = index.
+- **Load:** eager, in each catalog object's initializer (≈ 30 kB, once per process). A conversion error is rethrown as `content/<file>, <entry>: <reason>`.
+- **Validation:** `ContentCheck.problems()` returns every issue at once: unique ids; `after` ⊆ ids and acyclic (DFS); chords parse and have a shape; scale/progression/tuning ids resolve; path lessons' exercises exist; ranges (difficulty 1–10, tempo 30–240, capo 0–12, pass 0.1–1). `ContentTest` asserts it's empty; CI runs it on every PR.
+- **Ids are storage keys** (`CoachState.skills`, `lessonsDone`): renaming one orphans saved progress.
 
 ## App architecture
 
@@ -128,13 +142,17 @@ RECEIVE_BOOT_COMPLETED. Still no INTERNET permission: everything is local.
 ## Build and test
 
 ```bash
+./gradlew test                      # every module: what CI runs
+./gradlew :core:coach:test --tests '*Content*'   # content check only (seconds)
 ./gradlew :core:dsp:test            # DSP unit tests (plain JVM)
 ./gradlew :app:testDebugUnitTest    # engine tests + Robolectric launch smoke tests
 ./gradlew :app:assembleDebug        # → app/build/outputs/apk/debug/app-debug.apk
 ./gradlew :app:installDebug         # install on a USB-connected phone
 ```
 
-Requires JDK 17+ and Android SDK platform 37.2 (Android Studio installs it on sync).
+Requires JDK 17+ (CI uses 21) and Android SDK platform 37.2 (Android Studio installs it on sync).
+
+CI (`.github/workflows/ci.yml`): content check → `./gradlew test` → `:app:assembleDebug`, on pushes to `main` and every PR; test reports are uploaded on failure.
 
 Preview screenshots (Robolectric native graphics, no emulator):
 

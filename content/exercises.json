@@ -1,0 +1,386 @@
+{
+  "catalog": [
+    {
+      "type": "spider",
+      "id": "spider_1234_f5",
+      "fingers": [1, 2, 3, 4],
+      "fret": 5,
+      "difficulty": 1,
+      "tip": "One finger per fret. Keep fingers close to the strings."
+    },
+    {
+      "type": "spider",
+      "id": "spider_4321_f5",
+      "fingers": [4, 3, 2, 1],
+      "fret": 5,
+      "difficulty": 2,
+      "after": ["spider_1234_f5"],
+      "tip": "Leave the lower fingers down as you go backwards."
+    },
+    {
+      "type": "spider",
+      "id": "spider_1324_f5",
+      "fingers": [1, 3, 2, 4],
+      "fret": 5,
+      "difficulty": 3,
+      "after": ["spider_4321_f5"],
+      "tip": "Crossing fingers: go slow, aim for even volume."
+    },
+    {
+      "type": "spider",
+      "id": "spider_1234_f1",
+      "fingers": [1, 2, 3, 4],
+      "fret": 1,
+      "difficulty": 4,
+      "after": ["spider_1234_f5"],
+      "tip": "Widest stretch on the neck: relax the thumb behind the neck."
+    },
+    {
+      "type": "spider",
+      "id": "spider_1243_f5",
+      "fingers": [1, 2, 4, 3],
+      "fret": 5,
+      "difficulty": 4,
+      "after": ["spider_1324_f5"],
+      "tip": "Trains the weak 3–4 finger pair."
+    },
+    {
+      "type": "spider",
+      "id": "spider_2143_f5",
+      "fingers": [2, 1, 4, 3],
+      "fret": 5,
+      "difficulty": 5,
+      "after": ["spider_1243_f5"],
+      "tip": "Pairs of fingers in reverse: a real independence workout."
+    },
+    {
+      "type": "spider",
+      "id": "spider_1423_f3",
+      "fingers": [1, 4, 2, 3],
+      "fret": 3,
+      "difficulty": 6,
+      "after": ["spider_2143_f5", "spider_1234_f1"],
+      "tip": "Big jumps between fingers at a wider stretch."
+    },
+    {
+      "type": "spider",
+      "id": "spider_2413_f3",
+      "fingers": [2, 4, 1, 3],
+      "fret": 3,
+      "difficulty": 7,
+      "after": ["spider_1423_f3"],
+      "tip": "The hardest order: every finger move is a skip."
+    },
+    { "type": "scale", "id": "minpent_1", "scale": "minor_pentatonic", "shape": 1, "key": "A", "difficulty": 1 },
+    {
+      "type": "scale",
+      "id": "blues_1",
+      "scale": "blues",
+      "shape": 1,
+      "key": "A",
+      "difficulty": 2,
+      "after": ["minpent_1"]
+    },
+    {
+      "type": "scale",
+      "id": "majpent_1",
+      "scale": "major_pentatonic",
+      "shape": 1,
+      "key": "C",
+      "difficulty": 2,
+      "after": ["minpent_1"]
+    },
+    {
+      "type": "scale",
+      "id": "minpent_2",
+      "scale": "minor_pentatonic",
+      "shape": 2,
+      "key": "A",
+      "difficulty": 3,
+      "after": ["minpent_1"]
+    },
+    {
+      "type": "scale",
+      "id": "minpent_3",
+      "scale": "minor_pentatonic",
+      "shape": 3,
+      "key": "A",
+      "difficulty": 3,
+      "after": ["minpent_2"]
+    },
+    {
+      "type": "scale",
+      "id": "minpent_4",
+      "scale": "minor_pentatonic",
+      "shape": 4,
+      "key": "A",
+      "difficulty": 4,
+      "after": ["minpent_3"]
+    },
+    {
+      "type": "scale",
+      "id": "minpent_5",
+      "scale": "minor_pentatonic",
+      "shape": 5,
+      "key": "A",
+      "difficulty": 4,
+      "after": ["minpent_4"]
+    },
+    {
+      "type": "scale",
+      "id": "major_1",
+      "scale": "major",
+      "shape": 1,
+      "key": "G",
+      "difficulty": 4,
+      "after": ["minpent_2", "spider_4321_f5"]
+    },
+    { "type": "scale", "id": "major_2", "scale": "major", "shape": 2, "key": "G", "difficulty": 5, "after": ["major_1"] },
+    { "type": "scale", "id": "major_3", "scale": "major", "shape": 3, "key": "G", "difficulty": 5, "after": ["major_2"] },
+    { "type": "scale", "id": "major_5", "scale": "major", "shape": 5, "key": "G", "difficulty": 6, "after": ["major_3"] },
+    {
+      "type": "scale",
+      "id": "minor_1",
+      "scale": "natural_minor",
+      "shape": 1,
+      "key": "A",
+      "difficulty": 5,
+      "after": ["major_1"]
+    },
+    {
+      "type": "scale",
+      "id": "dorian_1",
+      "scale": "dorian",
+      "shape": 1,
+      "key": "D",
+      "difficulty": 6,
+      "after": ["minor_1"]
+    },
+    {
+      "type": "scale",
+      "id": "mixolydian_1",
+      "scale": "mixolydian",
+      "shape": 1,
+      "key": "G",
+      "difficulty": 6,
+      "after": ["major_2"]
+    },
+    {
+      "type": "scale",
+      "id": "lydian_1",
+      "scale": "lydian",
+      "shape": 1,
+      "key": "F",
+      "difficulty": 7,
+      "after": ["major_3"]
+    },
+    {
+      "type": "scale",
+      "id": "phrygian_1",
+      "scale": "phrygian",
+      "shape": 1,
+      "key": "E",
+      "difficulty": 7,
+      "after": ["minor_1"]
+    },
+    {
+      "type": "scale",
+      "id": "locrian_1",
+      "scale": "locrian",
+      "shape": 1,
+      "key": "B",
+      "difficulty": 8,
+      "after": ["phrygian_1"]
+    },
+    {
+      "type": "scale",
+      "id": "arp_major_1",
+      "scale": "arp_major",
+      "shape": 1,
+      "key": "C",
+      "difficulty": 3,
+      "after": ["minpent_1"]
+    },
+    {
+      "type": "scale",
+      "id": "arp_minor_1",
+      "scale": "arp_minor",
+      "shape": 1,
+      "key": "A",
+      "difficulty": 3,
+      "after": ["arp_major_1"]
+    },
+    {
+      "type": "scale",
+      "id": "arp_major_2",
+      "scale": "arp_major",
+      "shape": 2,
+      "key": "C",
+      "difficulty": 4,
+      "after": ["arp_major_1"]
+    },
+    {
+      "type": "scale",
+      "id": "arp_dim_1",
+      "scale": "arp_dim",
+      "shape": 1,
+      "key": "B",
+      "difficulty": 5,
+      "after": ["arp_minor_1"]
+    },
+    {
+      "type": "scale",
+      "id": "arp_dom7_1",
+      "scale": "arp_dom7",
+      "shape": 1,
+      "key": "G",
+      "difficulty": 6,
+      "after": ["arp_major_2"]
+    },
+    {
+      "type": "scale",
+      "id": "arp_min7_1",
+      "scale": "arp_min7",
+      "shape": 1,
+      "key": "A",
+      "difficulty": 6,
+      "after": ["arp_minor_1"]
+    },
+    {
+      "type": "scale",
+      "id": "arp_maj7_1",
+      "scale": "arp_maj7",
+      "shape": 1,
+      "key": "C",
+      "difficulty": 6,
+      "after": ["arp_dom7_1"]
+    },
+    {
+      "type": "scale",
+      "id": "arp_m7b5_1",
+      "scale": "arp_m7b5",
+      "shape": 1,
+      "key": "B",
+      "difficulty": 7,
+      "after": ["arp_min7_1"]
+    },
+    { "type": "changes", "a": "Em", "b": "Am", "target": 30, "difficulty": 1 },
+    { "type": "changes", "a": "C", "b": "G", "target": 30, "difficulty": 2, "after": ["changes_Em_Am"] },
+    { "type": "changes", "a": "G", "b": "D", "target": 30, "difficulty": 2, "after": ["changes_Em_Am"] },
+    { "type": "changes", "a": "D", "b": "A", "target": 30, "difficulty": 2, "after": ["changes_G_D"] },
+    { "type": "changes", "a": "C", "b": "Am", "target": 40, "difficulty": 2, "after": ["changes_C_G"] },
+    { "type": "changes", "a": "E", "b": "A", "target": 40, "difficulty": 3, "after": ["changes_D_A"] },
+    {
+      "type": "progression",
+      "progression": "I-IV-V-I",
+      "key": "G",
+      "difficulty": 2,
+      "after": ["changes_C_G", "changes_G_D"],
+      "tempo": 70
+    },
+    {
+      "type": "progression",
+      "progression": "I-V-vi-IV",
+      "key": "C",
+      "difficulty": 3,
+      "after": ["changes_C_Am"],
+      "tempo": 70
+    },
+    {
+      "type": "progression",
+      "progression": "vi-IV-I-V",
+      "key": "G",
+      "difficulty": 3,
+      "after": ["prog_I-IV-V-I_G"],
+      "tempo": 75
+    },
+    {
+      "type": "progression",
+      "progression": "i-bVII-bVI-bVII",
+      "key": "A",
+      "difficulty": 4,
+      "after": ["prog_I-V-vi-IV_C"],
+      "tempo": 80
+    },
+    {
+      "type": "progression",
+      "progression": "12-bar-blues",
+      "key": "A",
+      "difficulty": 4,
+      "after": ["changes_E_A"],
+      "tempo": 80
+    },
+    { "type": "changes", "a": "C", "b": "F", "target": 40, "difficulty": 5, "after": ["prog_I-V-vi-IV_C"] },
+    {
+      "type": "progression",
+      "progression": "ii7-V7-Imaj7",
+      "key": "C",
+      "difficulty": 6,
+      "after": ["changes_C_F", "prog_12-bar-blues_A"],
+      "tempo": 70
+    },
+    {
+      "type": "progression",
+      "progression": "I-V-vi-IV",
+      "key": "Bb",
+      "difficulty": 7,
+      "after": ["changes_C_F"],
+      "tempo": 70
+    }
+  ],
+  "path": [
+    { "type": "chordCheck", "chord": "Em" },
+    { "type": "chordCheck", "chord": "Am" },
+    { "type": "chordCheck", "chord": "D" },
+    { "type": "chordCheck", "chord": "A" },
+    { "type": "chordCheck", "chord": "E" },
+    { "type": "chordCheck", "chord": "G" },
+    { "type": "chordCheck", "chord": "C" },
+    { "type": "chordCheck", "chord": "Dm" },
+    { "type": "chordCheck", "chord": "E7" },
+    { "type": "chordCheck", "chord": "A7" },
+    { "type": "chordCheck", "chord": "D7" },
+    {
+      "type": "strum",
+      "id": "strum_downs",
+      "title": "Steady down strums",
+      "pattern": "D-D-D-D-",
+      "tempo": 60,
+      "tip": "Move from the elbow, not the wrist. Brush all six strings with the pick, in time with the click."
+    },
+    {
+      "type": "strum",
+      "id": "strum_downs_em",
+      "title": "Down strums on Em",
+      "pattern": "D-D-D-D-",
+      "chord": "Em",
+      "tempo": 60,
+      "tip": "Keep the Em shape pressed the whole time. Listen: does every string still ring?"
+    },
+    {
+      "type": "strum",
+      "id": "strum_du",
+      "title": "Down-up strumming",
+      "pattern": "DUDUDUDU",
+      "chord": "A",
+      "tempo": 60,
+      "tip": "Down on the click, up between clicks. The up strum is lighter and only needs the thinner strings."
+    },
+    {
+      "type": "strum",
+      "id": "strum_campfire",
+      "title": "The campfire rhythm",
+      "pattern": "D-DU-UDU",
+      "chord": "G",
+      "tempo": 60,
+      "tip": "Your hand never stops moving down-up. On the gaps it simply misses the strings."
+    },
+    { "type": "changes", "a": "A", "b": "D", "target": 30, "difficulty": 1 },
+    { "type": "changes", "a": "Am", "b": "Dm", "target": 30, "difficulty": 2 },
+    { "type": "loop", "id": "loop_em_am", "chords": ["Em", "Am"], "tempo": 60 },
+    { "type": "loop", "id": "loop_a_d_e", "chords": ["A", "D", "E", "A"], "tempo": 60 },
+    { "type": "loop", "id": "loop_g_c_d", "chords": ["G", "C", "D", "G"], "tempo": 65 },
+    { "type": "loop", "id": "loop_g_d_em_c", "chords": ["G", "D", "Em", "C"], "tempo": 70 },
+    { "type": "loop", "id": "loop_am_dm_e", "chords": ["Am", "Dm", "E", "Am"], "tempo": 70 }
+  ]
+}

@@ -1,5 +1,7 @@
 package dev.yourname.tuner.dsp
 
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
 import kotlin.math.abs
 
 /**
@@ -26,13 +28,45 @@ data class Tuning(
         strings.indices.minBy { abs(NoteMath.cents(frequency, NoteMath.frequencyOf(strings[it], a4))) }
 }
 
+/**
+ * The preset tunings, read from content/tunings.json. Each entry lists its notes from the
+ * thickest string to the thinnest, e.g. ["E2", "A2", "D3", "G3", "B3", "E4"].
+ */
 object Tunings {
-    // MIDI: D2=38 Eb2=39 E2=40 G2=43 Ab2=44 A2=45 Db3=49 D3=50 Gb3=54 G3=55 A3=57 Bb3=58 B3=59 D4=62 Eb4=63 E4=64
-    val STANDARD = Tuning("standard", "Standard", listOf(40, 45, 50, 55, 59, 64))
-    val DROP_D = Tuning("drop_d", "Drop D", listOf(38, 45, 50, 55, 59, 64))
-    val DADGAD = Tuning("dadgad", "DADGAD", listOf(38, 45, 50, 55, 57, 62))
-    val OPEN_G = Tuning("open_g", "Open G", listOf(38, 43, 50, 55, 59, 62))
-    val HALF_STEP_DOWN = Tuning("half_step_down", "Half-step down", listOf(39, 44, 49, 54, 58, 63))
+    @Serializable
+    private class File(val tunings: List<Entry>)
 
-    val PRESETS: List<Tuning> = listOf(STANDARD, DROP_D, DADGAD, OPEN_G, HALF_STEP_DOWN)
+    @Serializable
+    private class Entry(val id: String, val name: String, val notes: List<String>)
+
+    val PRESETS: List<Tuning> = load()
+
+    val STANDARD: Tuning = byId("standard")
+    val DROP_D: Tuning = byId("drop_d")
+    val DADGAD: Tuning = byId("dadgad")
+    val OPEN_G: Tuning = byId("open_g")
+    val HALF_STEP_DOWN: Tuning = byId("half_step_down")
+
+    fun byId(id: String): Tuning = PRESETS.firstOrNull { it.id == id } ?: error("content/tunings.json has no tuning \"$id\"")
+
+    private fun load(): List<Tuning> {
+        val path = "/content/tunings.json"
+        val text = Tunings::class.java.getResourceAsStream(path)?.bufferedReader()?.use { it.readText() }
+            ?: error("$path is missing from the build")
+        val file = try {
+            Json.decodeFromString<File>(text)
+        } catch (e: Exception) {
+            throw IllegalStateException("content/tunings.json: ${e.message}", e)
+        }
+        val tunings = file.tunings.mapIndexed { i, t ->
+            try {
+                Tuning(t.id, t.name, t.notes.map(NoteMath::parseNote))
+            } catch (e: IllegalArgumentException) {
+                throw IllegalStateException("content/tunings.json, tuning #${i + 1} (\"${t.id}\"): ${e.message}", e)
+            }
+        }
+        val dupes = tunings.groupBy { it.id }.filterValues { it.size > 1 }.keys
+        check(dupes.isEmpty()) { "content/tunings.json: duplicate ids $dupes" }
+        return tunings
+    }
 }

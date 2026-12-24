@@ -1,0 +1,52 @@
+name: CI
+
+# Runs every test, including the content check, on pushes to main and on pull requests,
+# so a song or lesson edit made in the browser is validated before it's merged.
+on:
+  push:
+    branches: [main]
+    paths-ignore: ["site/**", "docs/readme/**", "**.md"]
+  pull_request:
+    paths-ignore: ["site/**", "docs/readme/**", "**.md"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: "platforms;android-37.2 build-tools;36.1.0 platform-tools"
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Content check
+        run: ./gradlew :core:dsp:test :core:coach:test --tests "*Content*"
+
+      - name: All tests
+        run: ./gradlew test
+
+      - name: Build debug APK
+        run: ./gradlew :app:assembleDebug
+
+      - name: Upload test reports
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-reports
+          path: "**/build/reports/tests/"
+          retention-days: 7
