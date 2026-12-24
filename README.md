@@ -12,6 +12,7 @@
 <img src="https://img.shields.io/badge/Android-8.0%2B-BFE6D6?style=flat-square&labelColor=17151F&logo=android&logoColor=white" alt="Android 8.0+">
 <img src="https://img.shields.io/badge/ads-none-F5BCD9?style=flat-square&labelColor=17151F" alt="No ads">
 <img src="https://img.shields.io/badge/internet-not%20needed-C9C2FA?style=flat-square&labelColor=17151F" alt="Works offline">
+<a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0-BCD2F5?style=flat-square&labelColor=17151F" alt="GPL-3.0"></a>
 <img src="https://img.shields.io/badge/made%20with-Kotlin%20%2B%20Compose-FAD2B1?style=flat-square&labelColor=17151F&logo=kotlin&logoColor=white" alt="Kotlin and Jetpack Compose">
 
 <br><br>
@@ -186,3 +187,13 @@ The long version, with diagrams and formulas, is in [docs/ARCHITECTURE.md](docs/
 
 Found a bug, or have an idea? [Open an issue](https://github.com/YelloMush/Guitar-Trainer-Tuner/issues).
 Screenshots and your phone model help a lot.
+
+## License
+
+Guitar Trainer & Tuner is free software, released under the [GNU GPL v3.0](LICENSE).
+You can use it, study it, change it and share it. If you share a changed version, it has to stay
+open source under the same license.
+
+The [Outfit](https://github.com/Outfitio/Outfit-Fonts) font is © The Outfit Project Authors,
+under the [SIL Open Font License 1.1](app/src/main/assets/licenses/outfit-OFL.txt).
+
