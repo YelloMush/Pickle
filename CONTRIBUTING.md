@@ -58,3 +58,5 @@ By contributing you agree that your work is licensed under the project's [GPL-3.
 ## Be kind
 
 Everyone here is learning, the guitar and the code. Be patient and constructive, and assume good intent.
+Taking part means agreeing to the [code of conduct](CODE_OF_CONDUCT.md). Security problems go through
+[private reporting](SECURITY.md), not public issues.

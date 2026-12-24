@@ -3,3 +3,6 @@ contact_links:
   - name: How to contribute
     url: https://github.com/YelloMush/Pickle/blob/main/CONTRIBUTING.md
     about: Ways to help, including editing songs and lessons without code
+  - name: Report a security problem
+    url: https://github.com/YelloMush/Pickle/security/advisories/new
+    about: Privately, please, not in a public issue

@@ -196,6 +196,11 @@ and everything else (building the app, the ground rules) is in [CONTRIBUTING.md]
 
 Not sure where to start? [Suggest a song](https://github.com/YelloMush/Pickle/issues/new?template=content.yml)
 or [report a bug](https://github.com/YelloMush/Pickle/issues/new?template=bug_report.yml).
+If you like the project, a ⭐ helps other guitarists find it.
+
+Everyone taking part agrees to the [code of conduct](CODE_OF_CONDUCT.md). Found a security problem?
+Please report it privately, as described in [SECURITY.md](SECURITY.md). What changed in each version is
+in the [changelog](CHANGELOG.md).
 
 ## Roadmap
 
@@ -218,7 +223,7 @@ Pickle is free software, released under the [GNU GPL v3.0](LICENSE).
 You can use it, study it, change it and share it. If you share a changed version, it has to stay
 open source under the same license.
 
-Copyright © 2026 Somraj Sarkar
+Copyright © 2026 Somraj Sarkar ([@YelloMush](https://github.com/YelloMush)). Made with Kotlin and a guitar.
 
 The [Outfit](https://github.com/Outfitio/Outfit-Fonts) font is © The Outfit Project Authors,
 under the [SIL Open Font License 1.1](app/src/main/assets/licenses/outfit-OFL.txt).
