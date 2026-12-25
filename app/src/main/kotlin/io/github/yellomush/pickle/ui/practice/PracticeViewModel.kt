@@ -164,6 +164,18 @@ class PracticeViewModel(
         }
     }
 
+    /**
+     * The app went to the background mid-run: release the microphone at once and discard the
+     * unfinished run (it would score unfairly low). The learner starts again from Ready.
+     */
+    fun pause() {
+        if (_ui.value.phase != Phase.Listening) return
+        session?.cancel()
+        session = null
+        tracker = null
+        _ui.update { it.copy(phase = Phase.Ready, index = 0, beat = 0, lastOutcome = null, lastHeardMidi = null) }
+    }
+
     /** Stop early: the partial run still counts (score is scaled by progress). */
     fun stop() {
         session?.cancel()

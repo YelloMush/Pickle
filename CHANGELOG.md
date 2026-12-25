@@ -4,9 +4,15 @@ All notable changes to Pickle. Dates are when a version was finished.
 
 ## Unreleased (v0.7)
 
-- **New name: Pickle.** The app, the package id (`io.github.yellomush.pickle`) and the website all use it. Android sees it as a new app, so progress from earlier builds doesn't carry over.
+Nothing yet beyond v0.6.1.
+
+## v0.6.1 · Pickle
+
+- **New name: Pickle.** The app, the package id (`io.github.yellomush.pickle`) and the website all use it. Android sees it as a new app: **uninstall the old "Tuner" or v0.6.0 build first.** Progress from those builds doesn't carry over.
+- **A proper release build:** signed with the project's own release key, shrunk from 16 MB to about 2.3 MB, and no longer debuggable. Future updates install over it.
+- **Privacy:** leaving the app in the middle of a listening exercise now releases the microphone at once (the unfinished run is discarded), so Android's "mic in use" indicator turns off.
 - **Content as data.** Every song, lesson, exercise and tuning lives in [`content/`](content/) as JSON, so you can change them without Kotlin. A test checks every change.
-- **Built in the open.** Contributor guide, code of conduct, security policy, issue forms, pull request template, and CI that runs every test on each pull request.
+- **Built in the open.** Contributor guide, code of conduct, security policy, issue forms, pull request template, CI on every pull request, Dependabot.
 
 ## v0.6.0 · 2026-12-24 · Today's session
 
