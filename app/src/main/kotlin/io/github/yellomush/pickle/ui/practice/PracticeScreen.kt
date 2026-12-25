@@ -47,6 +47,8 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.yellomush.pickle.ui.components.BackButton
@@ -80,6 +82,8 @@ fun PracticeRoute(
     viewModel: PracticeViewModel = viewModel(key = args.toString(), factory = PracticeViewModel.factory(args)),
 ) {
     val ui by viewModel.ui.collectAsStateWithLifecycle()
+    // Leaving the app mid-exercise frees the mic right away, so the "mic in use" indicator goes off.
+    LifecycleEventEffect(Lifecycle.Event.ON_STOP) { viewModel.pause() }
     Scaffold(
         containerColor = Color.Transparent,
         topBar = {

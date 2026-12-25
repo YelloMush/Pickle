@@ -167,6 +167,22 @@ README images (hero banners, demo GIFs, screenshot gallery) are built from those
 python3 tools/readme_media.py $PWD/shots      # → docs/readme/ (needs Pillow)
 ```
 
+## Releases (`.github/workflows/release.yml`)
+
+Publishing a GitHub release with tag `vX.Y.Z` (or *Run workflow* with a tag) builds
+`:app:assembleRelease` from that tag and attaches `Pickle-X.Y.Z.apk` + `.sha256`.
+
+| Step | Guard |
+|---|---|
+| tag ↔ `versionName` | fails if they differ |
+| keystore | `PICKLE_KEYSTORE_BASE64` secret → `$RUNNER_TEMP`, deleted afterwards |
+| build | `./gradlew test :app:assembleRelease` (R8 minify + resource shrinking) |
+| verify | fails if signed by `CN=Android Debug`, debuggable, or requesting `INTERNET` |
+
+Signing reads `PICKLE_KEYSTORE`, `PICKLE_KEYSTORE_PASSWORD`, `PICKLE_KEY_ALIAS`, `PICKLE_KEY_PASSWORD`
+from the environment (`app/build.gradle.kts`); without them a release build is unsigned. The keystore
+is never committed. Losing it means no update can install over existing installs.
+
 ## Website (`site/`)
 
 Static HTML/CSS (no framework, no third-party requests from visitors' browsers), published to GitHub

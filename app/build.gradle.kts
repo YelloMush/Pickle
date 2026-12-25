@@ -17,12 +17,28 @@ android {
         applicationId = "io.github.yellomush.pickle"
         minSdk = 26
         targetSdk = 37
-        versionCode = 8
-        versionName = "0.6.0"
+        versionCode = 9
+        versionName = "0.6.1"
+    }
+
+    // Release signing comes only from the environment (GitHub Actions secrets, see
+    // .github/workflows/release.yml). The keystore and passwords are never in the repo.
+    // Without them, release builds are simply unsigned.
+    val keystore = System.getenv("PICKLE_KEYSTORE")?.let(::file)?.takeIf { it.isFile }
+    signingConfigs {
+        if (keystore != null) {
+            create("release") {
+                storeFile = keystore
+                storePassword = System.getenv("PICKLE_KEYSTORE_PASSWORD")
+                keyAlias = System.getenv("PICKLE_KEY_ALIAS")
+                keyPassword = System.getenv("PICKLE_KEY_PASSWORD")
+            }
+        }
     }
 
     buildTypes {
         release {
+            signingConfigs.findByName("release")?.let { signingConfig = it }
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")

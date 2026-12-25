@@ -209,7 +209,7 @@ in the [changelog](CHANGELOG.md).
 | v0.4 | Dec 2026 | The learning path, the level check and a daily routine |
 | v0.5 | Dec 2026 | The pastel redesign, dark mode and the floating glass tab bar |
 | v0.6 | Dec 2026 | Today's session with points, streaks, "Keep going" and the daily reminder |
-| v0.7 | in progress | Open source: songs, lessons, exercises and tunings in editable JSON files, contributor guide, CI |
+| v0.6.1 | Dec 2026 | New name Pickle, songs and lessons as editable JSON, contributor guide and CI, a signed 2.5 MB release |
 | next | soon | Smoother page transitions, more songs and lessons from contributors |
 
 ## Feedback

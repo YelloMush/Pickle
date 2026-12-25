@@ -1,0 +1,104 @@
+name: Release APK
+
+# When you publish a GitHub release, builds a signed, minified APK from that release's tag and
+# attaches it (plus a SHA-256 file) to the release. Needs four repository secrets:
+#   PICKLE_KEYSTORE_BASE64    the release keystore, base64-encoded
+#   PICKLE_KEYSTORE_PASSWORD  keystore password
+#   PICKLE_KEY_ALIAS          key alias inside the keystore
+#   PICKLE_KEY_PASSWORD       key password
+# Re-run it for an existing release from the Actions tab (Run workflow, give the tag).
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag to build, e.g. v0.6.1"
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.event.release.tag_name || inputs.tag }}
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write   # upload the APK to the release
+    env:
+      TAG: ${{ github.event.release.tag_name || inputs.tag }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.TAG }}
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - uses: android-actions/setup-android@9fc6c4e9069bf8d3d10b2204b1fb8f6ef7065407 # v3.2.2
+        with:
+          packages: "platforms;android-37.2 build-tools;36.1.0 platform-tools"
+
+      - uses: gradle/actions/wrapper-validation@v4
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          cache-disabled: true   # release builds start clean
+
+      - name: Check the tag matches the app version
+        run: |
+          version=$(sed -n 's/.*versionName = "\(.*\)".*/\1/p' app/build.gradle.kts)
+          if [ "v$version" != "$TAG" ]; then
+            echo "::error::Tag $TAG doesn't match versionName $version in app/build.gradle.kts"
+            exit 1
+          fi
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+
+      - name: Restore the keystore
+        env:
+          KEYSTORE_BASE64: ${{ secrets.PICKLE_KEYSTORE_BASE64 }}
+        run: |
+          if [ -z "$KEYSTORE_BASE64" ]; then
+            echo "::error::Secret PICKLE_KEYSTORE_BASE64 is not set (Settings → Secrets and variables → Actions)"
+            exit 1
+          fi
+          echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.jks"
+          echo "PICKLE_KEYSTORE=$RUNNER_TEMP/release.jks" >> "$GITHUB_ENV"
+
+      - name: Test and build the signed APK
+        env:
+          PICKLE_KEYSTORE_PASSWORD: ${{ secrets.PICKLE_KEYSTORE_PASSWORD }}
+          PICKLE_KEY_ALIAS: ${{ secrets.PICKLE_KEY_ALIAS }}
+          PICKLE_KEY_PASSWORD: ${{ secrets.PICKLE_KEY_PASSWORD }}
+        run: ./gradlew test :app:assembleRelease
+
+      - name: Verify it's a real release build
+        run: |
+          apk=app/build/outputs/apk/release/app-release.apk
+          tools="$ANDROID_HOME/build-tools/36.1.0"
+          "$tools/apksigner" verify --print-certs "$apk" | tee certs.txt
+          if grep -q "CN=Android Debug" certs.txt; then echo "::error::Signed with a debug key"; exit 1; fi
+          if "$tools/aapt2" dump badging "$apk" | grep -q "application-debuggable"; then
+            echo "::error::APK is debuggable"; exit 1
+          fi
+          if "$tools/aapt2" dump permissions "$apk" | grep -q "android.permission.INTERNET"; then
+            echo "::error::APK requests INTERNET"; exit 1
+          fi
+          mkdir -p out
+          cp "$apk" "out/Pickle-$VERSION.apk"
+          (cd out && sha256sum "Pickle-$VERSION.apk" > "Pickle-$VERSION.apk.sha256" && cat "Pickle-$VERSION.apk.sha256")
+
+      - name: Remove the keystore
+        if: always()
+        run: rm -f "$RUNNER_TEMP/release.jks"
+
+      - name: Attach to the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: gh release upload "$TAG" out/* --clobber
